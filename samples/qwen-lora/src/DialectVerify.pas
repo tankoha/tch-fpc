@@ -111,7 +111,7 @@ function RunVerifyCLI(AArgs: array of string; AWorkRoot: string;
 implementation
 
 uses
-  Classes, Process;
+  Classes, Process, BaseUnix;
 
 var
   GVerifyInit: QWord;
@@ -536,6 +536,22 @@ begin
             ((Length(S) < 2) or (not ((S[2] = ':') or (S[2] = '/'))));
 end;
 
+type
+  { OnForkEvent runs in the child between fork and exec: there the child
+    starts a new session (BaseUnix has no setpgid), which also makes it the
+    leader of a new process group, so RunLimited can kill the group }
+  TGroupHook = class
+    procedure InChild(Sender: TObject);
+  end;
+
+procedure TGroupHook.InChild(Sender: TObject);
+begin
+  FpSetsid;
+end;
+
+var
+  GGroupHook: TGroupHook;
+
 function RunLimited(const AExe: string; const AArgs: array of string;
   const ADir: string; ATimeoutMs: Integer; out AOutput: string;
   out AExitCode: Integer; out ATimedOut: Boolean): Boolean;
@@ -580,6 +596,7 @@ begin
     if Dir <> '' then
       P.CurrentDirectory := Dir;
     P.Options := [poUsePipes, poStderrToOutPut];
+    P.OnForkEvent := @GGroupHook.InChild;
     try
       P.Execute;
     except
@@ -604,6 +621,13 @@ begin
       end;
       Sleep(10);
     until False;
+    { BUG-010 fix: kill the whole group, not only the direct child.
+      `flatpak run` turns into bwrap, which forks a second bwrap (the pid
+      namespace's init) and the program. Killing the first bwrap alone
+      orphaned the other two, which kept the output pipe open, so the drain
+      below blocked for hours (gen v1, oxygene-00528, 2026-11-29). After a
+      normal exit this also removes helpers left in the group. }
+    FpKill(-P.ProcessID, SIGKILL);
     repeat
       N := P.Output.Read(Buf, SizeOf(Buf));
       if N > 0 then
@@ -1059,5 +1083,9 @@ end;
 
 initialization
   GVerifyInit := GetTickCount64;
+  GGroupHook := TGroupHook.Create;
+
+finalization
+  GGroupHook.Free;
 
 end.

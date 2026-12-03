@@ -19,6 +19,8 @@ type
     function WriteFakeFpc(const APath: string; const AExeLines, AErrLine,
       AArgsLogTo: string; ACompilerSleep: Integer): string;
     function Cell(const ALn: string; ACol: Integer): string;
+    { 308/309: the working directory the compiler was started in }
+    procedure CwdOfCompile(const ACase: string; ADelphi: Boolean; out ACwd: string);
   published
     procedure TestUT_DialectVerify_001;
     procedure TestUT_DialectVerify_002;
@@ -133,6 +135,11 @@ type
     procedure TestUT_DialectVerify_303;
     procedure TestUT_DialectVerify_304;
     procedure TestUT_DialectVerify_305;
+    { 2026-12-03: delphi rewrite also for the units next to the program }
+    procedure TestUT_DialectVerify_306;
+    procedure TestUT_DialectVerify_307;
+    procedure TestUT_DialectVerify_308;
+    procedure TestUT_DialectVerify_309;
   end;
 
 procedure TTestDialectVerify.WriteTestFile(const APath, AContent: string);
@@ -1670,6 +1677,74 @@ begin
   AssertEquals('E: Unknown identifier "Foo" [Program.pas (8)]', Cell(O, 5));
   AssertEquals(0, EntryCount(E.OxyRoot));
   AssertTrue('work/ut/dv-305/w exists', not DirectoryExists('work/ut/dv-305/w'));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_306;
+var
+  L, P, St: string;
+  CS: TCompileState;
+begin
+  WriteTestFile('work/ut/dv-306/s/s.pas', 'program s; uses U; begin end.');
+  WriteTestFile('work/ut/dv-306/s/U.pas',
+    'unit U; interface uses System.SysUtils, System.Generics.Collections;' + #10 +
+    'implementation end.');
+  WriteTestFile('work/ut/dv-306/s/Notes.txt', 'System.SysUtils');
+  WriteFakeFpc('work/ut/dv-306/fpc', '', '', '', 0);
+  CS := CompileStep('work/ut/dv-306/fpc', 'work/ut/dv-306/s/s.pas',
+    'work/ut/dv-306/out', 5000, True, L, P);
+  AssertTrue('csOk', CS = csOk);
+  AssertTrue('unit copied', ReadTextFile('work/ut/dv-306/out/U.pas', St));
+  AssertTrue('unit rewritten',
+    Pos('uses SysUtils, Generics.Collections;', St) > 0);
+  AssertFalse('non-.pas not copied', FileExists('work/ut/dv-306/out/Notes.txt'));
+  AssertTrue(ReadTextFile('work/ut/dv-306/s/U.pas', St));
+  AssertTrue('original unchanged', Pos('System.SysUtils', St) > 0);
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_307;
+var
+  L, P: string;
+  CS: TCompileState;
+begin
+  WriteTestFile('work/ut/dv-307/s/s.pas', 'program s; uses U; begin end.');
+  WriteTestFile('work/ut/dv-307/s/U.pas',
+    'unit U; interface uses System.SysUtils; implementation end.');
+  WriteFakeFpc('work/ut/dv-307/fpc', '', '', '', 0);
+  CS := CompileStep('work/ut/dv-307/fpc', 'work/ut/dv-307/s/s.pas',
+    'work/ut/dv-307/out', 5000, False, L, P);
+  AssertTrue('csOk', CS = csOk);
+  AssertFalse('no unit copy', FileExists('work/ut/dv-307/out/U.pas'));
+end;
+
+procedure TTestDialectVerify.CwdOfCompile(const ACase: string; ADelphi: Boolean;
+  out ACwd: string);
+var
+  L, P, Base: string;
+begin
+  Base := 'work/ut/' + ACase;
+  WriteTestFile(Base + '/s.pas', 'program s; begin end.');
+  WriteTestFile(Base + '/fpc', '#!/bin/sh' + #10 + 'pwd > ' + GetCurrentDir + '/'
+    + Base + '/cwd.log' + #10 + 'exit 3' + #10);
+  ChmodExec(Base + '/fpc');
+  CompileStep(Base + '/fpc', Base + '/s.pas', Base + '/out', 5000, ADelphi, L, P);
+  AssertTrue('cwd logged', ReadTextFile(Base + '/cwd.log', ACwd));
+  ACwd := Trim(ACwd);
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_308;
+var
+  C: string;
+begin
+  CwdOfCompile('dv-308', True, C);
+  AssertEquals(GetCurrentDir + '/work/ut/dv-308/out', C);
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_309;
+var
+  C: string;
+begin
+  CwdOfCompile('dv-309', False, C);
+  AssertEquals(GetCurrentDir, C);
 end;
 
 var

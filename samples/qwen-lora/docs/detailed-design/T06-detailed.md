@@ -142,6 +142,12 @@ parameters are implementation notes; all text parameters are `const string`.
 - For `delphi` (ADelphi=True): write the rewritten copy to
   `<out>/<name>` (same file name, facts) and compile the copy;
   else compile `<src>` directly.
+- For `delphi` also (2026-12-03, BUG-011): every other `.pas` file in
+  `<src>`'s directory (the units of a multi-file record) is rewritten the
+  same way into `<out>/<same name>`, and the compiler runs with `<out>` as
+  its working directory: FPC looks for a unit in the working directory
+  first (measured: with `-Fu<out>` alone the original unit still won). Other
+  dialects keep the empty work dir described below.
 - `csOk` := exit 0 and the executable `<out>/<name>` exists.
 - `AExePath` := `<out>/<name>` when `csOk`, else `''`.
 - `CompileStep` never returns `csStartFail`: the compiler is pre-validated

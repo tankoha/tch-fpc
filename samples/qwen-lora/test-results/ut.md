@@ -772,3 +772,7 @@ When a case is run again, do not edit its row; append a new row below (the last 
 | UT-DialectVerify-303 | OK |  | 2026-11-25 | T22: flatpak でのビルド&実行、各 state、log から作業ディレクトリ除去 |
 | UT-DialectVerify-304 | OK |  | 2026-11-25 | T22: 再帰でツリー削除、親ディレクトリは残す |
 | UT-DialectVerify-305 | OK |  | 2026-11-25 | T22: Oxygene の各 outcome、作業ディレクトリの削除 |
+| UT-DialectVerify-306 | OK |  | 2026-12-03 | BUG-011: delphi units rewritten into <out>, compiled there |
+| UT-DialectVerify-307 | OK |  | 2026-12-03 | BUG-011: delphi units rewritten into <out>, compiled there |
+| UT-DialectVerify-308 | OK |  | 2026-12-03 | BUG-011: delphi units rewritten into <out>, compiled there |
+| UT-DialectVerify-309 | OK |  | 2026-12-03 | BUG-011: delphi units rewritten into <out>, compiled there |

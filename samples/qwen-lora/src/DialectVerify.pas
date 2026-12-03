@@ -646,13 +646,28 @@ end;
 { 2.13 }
 function CompileStep(ACompiler, ASrcPath, AOutDir: string; ATimeoutMs: Integer;
   ADelphi: Boolean; out ALog: string; out AExePath: string): TCompileState;
+  procedure WriteRewritten(const APath, AText: string);
+  var
+    W: TFileStream;
+    T: string;
+  begin
+    T := RewriteDelphiUnits(AText);
+    W := TFileStream.Create(APath, fmCreate);
+    try
+      if Length(T) > 0 then
+        W.WriteBuffer(T[1], Length(T));
+    finally
+      W.Free;
+    end;
+  end;
+
 var
   Args: TStringArray;
-  SrcToCompile, SrcText, ExePath, Out: string;
+  SrcToCompile, SrcText, ExePath, Out, SrcDir, UnitText: string;
   Code: Integer;
   TimedOut: Boolean;
   I, N: Integer;
-  F: TFileStream;
+  SR: TSearchRec;
 begin
   AExePath := '';
   Result := csFail;
@@ -669,13 +684,23 @@ begin
     SrcToCompile := AOutDir + '/' + ExtractFileName(ASrcPath);
     if not ReadTextFile(ASrcPath, SrcText) then
       Exit(csFail);
-    F := TFileStream.Create(SrcToCompile, fmCreate);
+    WriteRewritten(SrcToCompile, SrcText);
+    { 2026-12-03: the other .pas files next to the source (the units of a
+      multi-file record) get the same rewrite into <out>, where FPC finds
+      them before the originals; before, a unit's `System.SysUtils` failed
+      with "Can't find unit" }
+    SrcDir := ExtractFilePath(ExpandFileName(ASrcPath));
+    if FindFirst(SrcDir + '*', faAnyFile, SR) = 0 then
     try
-      SrcText := RewriteDelphiUnits(SrcText);
-      if Length(SrcText) > 0 then
-        F.WriteBuffer(SrcText[1], Length(SrcText));
+      repeat
+        if ((SR.Attr and faDirectory) = 0)
+           and (LowerCase(ExtractFileExt(SR.Name)) = '.pas')
+           and (SR.Name <> ExtractFileName(ASrcPath))
+           and ReadTextFile(SrcDir + SR.Name, UnitText) then
+          WriteRewritten(AOutDir + '/' + SR.Name, UnitText);
+      until FindNext(SR) <> 0;
     finally
-      F.Free;
+      FindClose(SR);
     end;
   end;
   { command line: delphi compat flags, then the flag table (2.4), src last,
@@ -716,7 +741,13 @@ begin
   { Started is not inspected here: the compiler was pre-validated above
     (csNoCompiler), and FPC 3.2.2's TProcess reports post-start exec
     failures as exit 127 (handled via csFail below), not via Result }
-  RunLimited(ACompiler, Args, '', ATimeoutMs, Out, Code, TimedOut);
+  { 2026-12-03: delphi compiles inside <out>: FPC looks for a unit in the
+    working directory first (measured: with only -Fu<out> the original
+    unit next to the source still won), so the rewritten copies are used }
+  if ADelphi then
+    RunLimited(ACompiler, Args, AOutDir, ATimeoutMs, Out, Code, TimedOut)
+  else
+    RunLimited(ACompiler, Args, '', ATimeoutMs, Out, Code, TimedOut);
   ALog := Out;
   if TimedOut then
     Exit(csTimeout);

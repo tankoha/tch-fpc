@@ -5101,6 +5101,14 @@ lines), eleven mutants caught; ITa on a synthetic raw set of 33 records
 rejected, the split, records, manifest and card as recomputed by the
 driver, two runs byte-identical, 3 s per run.
 
+**Fix records and duplicates (decided by the user 2026-12-05).** The first
+build of data set v1 rejected all 809 fix records as `duplicate: <base>`:
+a fix record's answer is the corrected program, which is its base
+record's program. Exact and near duplicates are now looked for only
+within the same group: fix records against earlier accepted fix records,
+the other task types against the other task types (UT-DatasetCli-110).
+The leak checks stay against everything.
+
 ### 8.17 Evaluation
 
 **Tasks.** 200 held-out tasks, 40 per dialect (30 write from a

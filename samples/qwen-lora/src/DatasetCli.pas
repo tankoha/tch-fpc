@@ -432,11 +432,14 @@ begin
           if Dup <> '' then
             Reason := 'leak-example: ' + Dup;
         end;
+        { duplicates only within the same group: fix records against fix
+          records, the others against the others (a fix record's answer is
+          its base record's program; 2026-12-05, DESIGN 8.16) }
         if Reason = '' then
         begin
           Key := SourceKey(R.Blocks);
           for J := 0 to High(Acc) do
-            if Acc[J].Key = Key then
+            if ((Acc[J].TaskType = 'fix') = (R.TaskType = 'fix')) and (Acc[J].Key = Key) then
             begin
               Reason := 'duplicate: ' + Acc[J].Id;
               Break;
@@ -444,7 +447,8 @@ begin
         end;
         if Reason = '' then
           for J := 0 to High(Acc) do
-            if Jaccard(Sh, Acc[J].Sh) >= K_NEAR then
+            if ((Acc[J].TaskType = 'fix') = (R.TaskType = 'fix')) and
+               (Jaccard(Sh, Acc[J].Sh) >= K_NEAR) then
             begin
               Reason := 'near-duplicate: ' + Acc[J].Id;
               Break;

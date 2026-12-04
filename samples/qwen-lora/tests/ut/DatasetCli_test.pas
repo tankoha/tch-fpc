@@ -25,6 +25,7 @@ type
     procedure TestUT_DatasetCli_107;
     procedure TestUT_DatasetCli_108;
     procedure TestUT_DatasetCli_109;
+    procedure TestUT_DatasetCli_110;
   end;
 
 { ---- helpers (harness owner's; nobody changes them) ---- }
@@ -485,6 +486,44 @@ begin
   AssertEquals('no leak directory ' + Dir + 'nodir', Err);
   AssertEquals(1, RunCli(['--eval', Dir + 'e.jsonl', Dir + 'raw.jsonl', Dir + 'o'], Out, Err));
   AssertEquals('no file ' + Dir + 'e.jsonl', Err);
+end;
+
+procedure TDatasetCliTest.TestUT_DatasetCli_110;
+const
+  PHello2 = 'program Hello2;' + #10 +
+    '  {$mode objfpc}{$H+}' + #10 +
+    'begin' + #10 +
+    '  WriteLn(''hello from a test program'');' + #10 +
+    'end.' + #10;
+var
+  Dir, Out, Err, Card, PDup: string;
+
+  function FixRec(const AId, APrompt, ASrc, AExpected: string): string;
+  begin
+    Result := StringReplace(Rec(AId, APrompt, [ASrc], AExpected),
+      '"task_type" : "write"', '"task_type" : "fix"', []);
+  end;
+
+begin
+  Dir := NewDir();
+  PDup := 'program Sum;' + #10 + '{$mode objfpc}{$H+}' + #10 + 'var' + #10 +
+    '  I, S: Integer;' + #10 + 'begin' + #10 + '  S := 0;' + #10 +
+    '  for I := 1 to 4 do' + #10 + '    S := S + I;' + #10 + '  WriteLn(S);' + #10 +
+    '  { a note }' + #10 + 'end.' + #10;
+  SaveLines(Dir + 'raw.jsonl', [
+    Rec('a', 'sum the first 4 numbers', [PSum], PSumOut),
+    FixRec('a-fix', 'fix this sum program', PSum, PSumOut),
+    FixRec('a-fix2', 'fix this other sum program', PDup, PSumOut),
+    Rec('b', 'greet the user', [PHello], PHelloOut),
+    FixRec('b-fix', 'fix this greeting', PHello2, PHelloOut),
+    FixRec('b-fix2', 'fix this other greeting', PHello, PHelloOut),
+    Rec('c', 'add 1 to 4', [PSum], PSumOut)]);
+  AssertEquals(0, RunCli(['--valid-percent', '0', Dir + 'raw.jsonl', Dir + 'o'], Out, Err));
+  AssertEquals('4 of 7 records accepted (train 4, valid 0) into ' + Dir + 'o/', Out);
+  AssertEquals('duplicate: a-fix|near-duplicate: b-fix|duplicate: a', Reasons(Dir + 'o/'));
+  Card := FileText(Dir + 'o/card.md');
+  AssertEquals(True, Pos('| objfpc | fix | compiled-run | 2 | 0 |', Card) > 0);
+  AssertEquals(True, Pos('| objfpc | write | compiled-run | 2 | 0 |', Card) > 0);
 end;
 
 var

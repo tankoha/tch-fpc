@@ -1,7 +1,7 @@
 # Data set card
 
-Raw records: 5390. Accepted: 5357 (train 5089, valid 268). Rejected: 33. Yield: 99.4 %.
-Specification: spec-v4. Seed: 1. Valid: 5 % per dialect × task type. Tokenizer check: not run.
+Raw records: 5382. Accepted: 5354 (train 5086, valid 268). Rejected: 28. Yield: 99.5 %.
+Specification: spec-v4. Seed: 1. Valid: 5 % per dialect × task type. Tokenizer check: QwenTokenizer against ref-tokens.jsonl.
 
 | Dialect | Task type | Class | Train | Valid |
 |---|---|---|---|---|
@@ -27,12 +27,11 @@ Specification: spec-v4. Seed: 1. Valid: 5 % per dialect × task type. Tokenizer 
 | oxygene | write | compiled-run | 500 | 26 |
 | unleashed | convert | compiled-run | 105 | 6 |
 | unleashed | extend | compiled-run | 162 | 9 |
-| unleashed | fix | compiled-run | 162 | 9 |
+| unleashed | fix | compiled-run | 163 | 9 |
 | unleashed | unit | compiled-run | 105 | 6 |
-| unleashed | write | compiled-run | 551 | 29 |
+| unleashed | write | compiled-run | 547 | 29 |
 
 | Reject reason | Count |
 |---|---|
 | dialect | 7 |
 | near-duplicate | 21 |
-| verify | 5 |

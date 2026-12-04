@@ -33,7 +33,9 @@
 ;;                                     accepted records of earlier runs
 ;; Few-shot: before each job the driver puts the example exchanges of the
 ;; job's dialect from data-spec/fewshot.jsonl (a job line and the accepted
-;; reply), all of them generator output, never Claude's (GEN_FEWSHOT=0: none).
+;; reply), all of them generator output, never Claude's (GEN_FEWSHOT=0: none;
+;; GEN_FEWSHOT_FILE=F: F instead of data-spec/fewshot.jsonl, also for the
+;; fewshot command, e.g. for a pilot with other examples).
 ;; Examples with "topics" (fewshot OUT:ID@T1+T2) are shown, with
 ;; GEN_TOPIC_FEWSHOT=1 only, before the jobs of those topics (none in the
 ;; committed file; tested and not used in run 1, DESIGN 8.16).
@@ -358,7 +360,7 @@
     (.write w (str (json/generate-string o) "\n"))
     (.flush w)))
 
-(def fewshot-file "data-spec/fewshot.jsonl")
+(def fewshot-file (or (System/getenv "GEN_FEWSHOT_FILE") "data-spec/fewshot.jsonl"))
 
 (defn reply-text [rec]
   ;; a record back in the reply format of spec.md section 2

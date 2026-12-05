@@ -3,8 +3,10 @@
   Recompute stages split over two devices, the final RMS norm and the head
   (output.weight, or token_embd when the file has none: tied), dequantised
   HeadChunk rows at a time. fp32; with Compute kBFloat16 (T21) every
-  matrix product of the trunk blocks runs in bf16 (the head stays fp32:
-  bf16 logits would keep three significant digits). DESIGN 8.10,
+  matrix product of the trunk blocks runs in bf16 and the head's product
+  in fp16 (bf16 logits would keep three significant digits; fp16 is about
+  30 times faster than fp32 on the RX 9000 cards, M4 2026-12-06), the
+  logits returned in fp32. DESIGN 8.10,
   8.12, 8.13, 8.14 "Head"; tasks/T11-facts.md, T21-facts.md.
 
   Skeleton by the harness owner (interface final); the routines are
@@ -59,7 +61,8 @@ type
     property Tied: Boolean read FTied;
     property HeadChunk: Int64 read FHeadChunk write SetHeadChunk;
     { kFloat (the default) or kBFloat16: sets every matrix of the trunk
-      blocks (TPackedLinear.Compute); the head stays fp32 (T21). }
+      blocks (TPackedLinear.Compute) and runs the head's product in fp16
+      (M4, 2026-12-06); the logits stay fp32. }
     property Compute: TKind read FCompute write SetCompute;
   end;
 
@@ -187,6 +190,12 @@ begin
   if (H.Dim <> 2) or (H.Shape[1] <> FDims.Hidden) then
     raise EQwenModel.CreateFmt('H must be [T, %d]', [FDims.Hidden]);
   N := RmsNorm(H.&to(FDevice1), FOutNorm, FDims.Eps);
+  { with Compute kBFloat16 the head's product runs in fp16 (2026-12-06,
+    M4 smoke: an fp32 product is about 30 times slower than fp16 on the
+    RX 9070 XT and 9060 XT; fp16 keeps ten mantissa bits, the logits move
+    by about 0.007 against fp32); the logits are fp32 in both kinds }
+  if FCompute = kBFloat16 then
+    N := N.totype(kHalf);
   Parts := nil;
   SetLength(Parts, (FVocab + FHeadChunk - 1) div FHeadChunk);
   R0 := 0;
@@ -198,11 +207,15 @@ begin
       Rows := FHeadChunk;
     W := DequantizeT(FHeadRaw.narrow(0, R0 * FHeadRowBytes, Rows * FHeadRowBytes),
       FHeadType, Rows * FDims.Hidden).view([Rows, FDims.Hidden]);
+    if FCompute = kBFloat16 then
+      W := W.totype(kHalf);
     Parts[K] := N.mm(W.t);
     Inc(K);
     Inc(R0, Rows);
   end;
   Result := TTensor.cat(Parts, 1);
+  if FCompute = kBFloat16 then
+    Result := Result.totype(kFloat);
 end;
 
 procedure TQwenModel.SetCompute(AValue: TKind);

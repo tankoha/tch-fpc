@@ -4534,6 +4534,15 @@ convolution, the delta rule, the attention around the projections.
 **The head stays fp32**: bf16 logits keep three significant digits (steps
 of 0.0625 on the rehearsal model, measured), and the head is dequantised
 `HeadChunk` rows at a time, so its fp32 product costs little memory.
+**Changed at M4 (2026-12-06, the user): with `kBFloat16` the head's
+product runs in fp16** (N and each dequantised chunk cast to fp16, the
+logits cast back to fp32). On the RX 9070 XT and 9060 XT an fp32 product
+of the head's chunk shape is about 30 times slower than fp16 (6.7 against
+0.22 ms, *measured*); fp16 keeps ten mantissa bits: logits within 0.017
+of fp32 on the rehearsal model (bf16: 0.10), H43 on the 27B 0.160 (fp32
+head 0.195), the head's card 2.2 GiB lighter. The training step did not
+get faster (57.5 s per update either way): the head was not the
+bottleneck. fp32 compute is unchanged.
 `TQwenModel.Compute` sets every trunk matrix; `qlora_train` and
 `qlora_logprobs` take `--compute fp32|bf16`, a setting of the run like
 `--split` and not in the configuration hash (a checkpoint resumes in the

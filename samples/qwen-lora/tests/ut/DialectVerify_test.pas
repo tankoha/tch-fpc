@@ -943,7 +943,8 @@ begin
   WriteTestFile('work/ut/dv-091/s.pas',
     'program s; uses System.SysUtils, System.Generics.Collections;' + #10 +
     'begin end.');
-  WriteFakeFpc('work/ut/dv-091/fpc', '', '', 'work/ut/dv-091/args.log', 0);
+  { absolute log path: the compiler runs in <out> since BUG-011 (0a5ded2) }
+  WriteFakeFpc('work/ut/dv-091/fpc', '', '', ExpandFileName('work/ut/dv-091/args.log'), 0);
   CS := CompileStep('work/ut/dv-091/fpc', 'work/ut/dv-091/s.pas',
     'work/ut/dv-091/out', 5000, True, L, P);
   AssertTrue(CS = csOk);
@@ -1195,7 +1196,8 @@ var
 begin
   WriteTestFile('work/ut/dv-105/d.pas', 'program d; begin end.');
   WriteTestFile('work/ut/dv-105/d.expected', 'ok'#10);
-  WriteFakeFpc('work/ut/dv-105/fpu', 'echo ok', '', 'work/ut/dv-105/args.log', 0);
+  { absolute log path: the compiler runs in <out> since BUG-011 (0a5ded2) }
+  WriteFakeFpc('work/ut/dv-105/fpu', 'echo ok', '', ExpandFileName('work/ut/dv-105/args.log'), 0);
   En.FpcUnleashed := 'work/ut/dv-105/fpu';
   Line := VerifyFile('work/ut/dv-105/d.pas', 'delphi', 5, En,
     'work/ut/dv-105/w', OK);

@@ -776,3 +776,7 @@ When a case is run again, do not edit its row; append a new row below (the last 
 | UT-DialectVerify-307 | OK |  | 2026-12-03 | BUG-011: delphi units rewritten into <out>, compiled there |
 | UT-DialectVerify-308 | OK |  | 2026-12-03 | BUG-011: delphi units rewritten into <out>, compiled there |
 | UT-DialectVerify-309 | OK |  | 2026-12-03 | BUG-011: delphi units rewritten into <out>, compiled there |
+| UT-DatasetCli-110 | OK |  | 2026-12-06 | RunDatasetCLI: duplicates only within fix / non-fix (row missed on 2026-12-05) |
+| UT-DialectVerify-091 | OK |  | 2026-12-06 | fake compiler logs to an absolute path: the compiler runs in <out> since 0a5ded2 (failed from 2026-12-03) |
+| UT-DialectVerify-105 | OK |  | 2026-12-06 | fake compiler logs to an absolute path: the compiler runs in <out> since 0a5ded2 (failed from 2026-12-03) |
+| UT-QwenModel-302 | OK |  | 2026-12-06 | Logits, the head's product in fp16 in bf16 (M4 speed) |

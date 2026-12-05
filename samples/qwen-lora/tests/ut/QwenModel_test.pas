@@ -950,7 +950,7 @@ begin
   end;
 end;
 
-{ UT-QwenModel-302: Logits, the head stays fp32 in bf16. }
+{ UT-QwenModel-302: Logits, the head's product in fp16 in bf16 (2026-12-06). }
 procedure TQwenModelTest.TestUT_QwenModel_302;
 var
   G: TGgufFile;
@@ -978,7 +978,9 @@ begin
     D := DiffArr(Arr(L16), Arr(L32));
     AssertTrue('max |L16 - L32| > 0', D > 0);
     AssertTrue('max |L16 - L32| / max |L32| <= 0.05', D / MaxAbs(Arr(L32)) <= 0.05);
-    AssertTrue('A equals B (exact: the head is fp32)', DiffArr(Arr(A), Arr(B)) = 0);
+    AssertTrue('A kind kFloat', A.Kind = kFloat);
+    AssertTrue('max |A - B| > 0 (the head is not fp32)', DiffArr(Arr(A), Arr(B)) > 0);
+    AssertTrue('max |A - B| <= 0.05 (fp16, not bf16)', DiffArr(Arr(A), Arr(B)) <= 0.05);
     AssertTrue('the last logits equal L32 (exact)', DiffArr(Arr(NoGradLogits(M)), Arr(L32)) = 0);
   finally
     M.Free;

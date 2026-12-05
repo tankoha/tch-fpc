@@ -6,7 +6,77 @@ Read this first when resuming. Decisions and rationale: [DESIGN.md](DESIGN.md).
 Status at a glance of the knowledge-package and fine-tuning work:
 [progress.md](progress.md).
 
-## Local session 16, continued (2026-11-27): run 1 with quotas per task type and topic, Oxygene repair hints — resume here
+## Local session 16, continued (2026-12-05): data set v1 and the baseline evaluation, M3 done — resume here
+
+Run 1 ended; data set v1 is built, committed and pushed (`bed0be5`), and
+the baseline ("before") evaluation is measured. Harness owner's work, no
+agents.
+
+Data set v1 (`samples/qwen-lora/data/dataset-v1/`, card and manifest
+there):
+- Input (`work/dataset-v1/prep.bb`, git-ignored): the accepted records
+  of run 1 (`work/gen/v1`), the Delphi unit fill (`work/gen/v1-delphi-unit`)
+  and the Unleashed match pilot and supplement (`work/gen/pilot-unl-match`,
+  `work/gen/v1-unl-match`). Left out with their fix records: the 26
+  Delphi records with bare or mixed RTL names
+  (`work/gen/v1/exclude-bug011.tsv`) and 8 Unleashed records whose output
+  changes from run to run (`work/dataset-v1/exclude-flaky.tsv`). Fix
+  records are cut to 15 % per dialect in `prep.bb` (first by
+  MD5("v1fix:"id)).
+- `qlora_dataset` looks for duplicates and near-duplicates only within
+  fix or within non-fix (`b172407`; user decision, DESIGN T19 "Fix
+  records and duplicates"): before that every fix record was rejected as
+  a copy of its base.
+- Topic fill (user request, Mistral Large 3 on Bedrock with the spec-v4
+  few-shot, `GEN_FEWSHOT_FILE`, about $4): games and matrices up to 50
+  non-fix records in every dialect (Oxygene matrices 11 → 50).
+  `work/gen/v1-topicfill`, 177 jobs; only each cell's shortfall is taken.
+- Result: 5 451 raw, 5 419 accepted (train 5 147, valid 272), rejected 25
+  near-duplicate and 7 dialect. 67 records from Mistral, 5 352 from Qwen
+  (per record in the manifest). Tokenizer check against a reference
+  regenerated for this input (`work/dataset-v1/ref-tokens.jsonl`,
+  llama-server on the CPU): no mismatch. Privacy scan: example addresses
+  only.
+- Not done: topic counts per dialect in the card (only in `prep.bb`'s
+  output).
+
+Baseline evaluation (`work/eval/`, git-ignored): `eval/ask.bb` on
+`qwen3.8-27b-128k`, 230 tasks × 2 seeds × thinking on/off = 920 replies,
+`NUM_PREDICT` 8192 (user decision: at 1024 most thinking-on replies ended
+inside the thinking; partial run in `work/eval/np1024`), judged by
+`qlora_eval` rebuilt from src (`work/bin/eval-v1`). llama-server
+segfaulted once in `libamdhip64` after 601 replies (GPU temperatures
+normal); the rest was asked again from task 151 (`run-rest.sh`, the
+partial run in `work/eval/partial601`) and joined. Report:
+`work/eval/before/report.md`, per reply `results.tsv`.
+
+| Column (passed / 80) | Thinking on | Thinking off |
+|---|---|---|
+| objfpc | 34 | 24 |
+| fpc-delphi | 35 | 20 |
+| unleashed | 22 | 16 |
+| oxygene | 3 | 0 |
+| **verified (of 320)** | **94 (29 %)** | **60 (19 %)** |
+| delphi (approximation) | 27 | 23 |
+| regression tool-call (of 20) | 20 | 20 |
+| regression contains (of 40) | 40 | 36 |
+
+- Most failures are compile errors. Oxygene's are real: three replies
+  re-verified by hand fail on Delphi habits (`procedure Main` without
+  `;`, `static method`); the model barely knows Oxygene.
+- Thinking on is better in every dialect; with 8192 only 7 thinking-on
+  replies end with no content.
+- Delphi with thinking on has 19 timeouts, the other dialects almost none;
+  not looked into.
+- The speed row of DESIGN 8.17 (tokens/s, MTP draft acceptance, H49) is
+  not in `qlora_eval`'s report; Ollama's log of 2026-12-05 has it.
+
+Next:
+1. M4: train on `data/dataset-v1` (DESIGN 8.11, M4: reference log-probabilities, H43, smoke, full run).
+2. Optional: topic counts in the card; the speed row from the log; the
+   Delphi timeouts.
+
+## Local session 16, continued (2026-11-27): run 1 with quotas per task type and topic, Oxygene repair hints
 
 Run 1 was paused twice (Hermes update with a reboot; a count). At 1 218
 jobs: 1 154 accepted (800 non-fix, 354 fix), skewed (fix 31 %, unit 6 %,

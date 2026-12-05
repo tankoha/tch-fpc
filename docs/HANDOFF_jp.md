@@ -5,7 +5,56 @@
 再開するときは最初にこれを読んでください。決定事項と理由は [DESIGN_jp.md](DESIGN_jp.md) にあります。
 知識パッケージとファインチューニングの作業の状況は [progress_jp.md](progress_jp.md) で一目で見られます。
 
-## ローカルセッション16 の続き（2026-11-27）：タスク種別と話題の枠を付けて本番 1 回目、Oxygene の修正のヒント — ここから再開
+## ローカルセッション16 の続き（2026-12-05）：データセット v1 と基準の評価、M3 完了 — ここから再開
+
+本番 1 回目は終わった。データセット v1 を組み、コミットして push した（`bed0be5`）。基準（「before」）の評価も測った。
+ハーネス担当の作業（エージェントは使わない）。
+
+データセット v1（`samples/qwen-lora/data/dataset-v1/`、データカードと manifest も同じ場所）:
+- 入力（`work/dataset-v1/prep.bb`、git の対象外）は、本番 1 回目（`work/gen/v1`）、Delphi の unit の補充
+  （`work/gen/v1-delphi-unit`）、Unleashed の match の試験と補充（`work/gen/pilot-unl-match`、`work/gen/v1-unl-match`）の合格レコード。
+  RTL の名前を素のまま、または混ぜて書いた Delphi の 26 件（`work/gen/v1/exclude-bug011.tsv`）と、実行ごとに出力が変わる
+  Unleashed の 8 件（`work/dataset-v1/exclude-flaky.tsv`）は、fix レコードと一緒に外した。fix レコードは `prep.bb` で
+  方言ごとに 15 % に削る（MD5("v1fix:"id) の順に先頭から）。
+- `qlora_dataset` は、重複と近似重複を fix 同士・fix 以外同士の中だけで調べる（`b172407`。ユーザーの決定、DESIGN T19
+  「Fix records and duplicates」）。それまでは、fix レコードがすべて元のレコードの写しとして落ちていた。
+- 話題の補充（ユーザーの依頼。Bedrock の Mistral Large 3 に spec-v4 の few-shot、`GEN_FEWSHOT_FILE`、約 $4）:
+  games と matrices を、どの方言も fix 以外で 50 件まで埋めた（Oxygene の matrices は 11 → 50）。
+  `work/gen/v1-topicfill`、177 ジョブ。取り込むのは区分ごとに足りない件数だけ。
+- 結果: 入力 5,451 件、合格 5,419 件（train 5,147、valid 272）。落ちたのは近似重複 25 件と方言 7 件。
+  Mistral が 67 件、Qwen が 5,352 件（manifest にレコードごとに記録）。トークナイザの照合は、この入力に合わせて
+  作り直した参照（`work/dataset-v1/ref-tokens.jsonl`、CPU の llama-server）に対して行い、不一致なし。
+  個人情報の検査では例示用のアドレスだけ。
+- 未着手: 方言ごとの話題の件数をデータカードに載せること（今は `prep.bb` の出力にだけある）。
+
+基準の評価（`work/eval/`、git の対象外）: `qwen3.8-27b-128k` に `eval/ask.bb` で 230 タスク × seed 2 つ × 思考あり/なし
+= 920 回答。`NUM_PREDICT` は 8192（ユーザーの決定。1024 では思考ありの回答の多くが思考の途中で終わった。途中までの実行は
+`work/eval/np1024`）。採点は src から作り直した `qlora_eval`（`work/bin/eval-v1`）。601 回答の時点で llama-server が
+`libamdhip64` 内で 1 回 segfault した（GPU の温度は正常）。残りはタスク 151 から聞き直して（`run-rest.sh`、途中までの実行は
+`work/eval/partial601`）つないだ。報告は `work/eval/before/report.md`、回答ごとは `results.tsv`。
+
+| 列（合格 / 80） | 思考あり | 思考なし |
+|---|---|---|
+| objfpc | 34 | 24 |
+| fpc-delphi | 35 | 20 |
+| unleashed | 22 | 16 |
+| oxygene | 3 | 0 |
+| **検証済み（320 中）** | **94（29 %）** | **60（19 %）** |
+| delphi（近似） | 27 | 23 |
+| 回帰 tool-call（20 中） | 20 | 20 |
+| 回帰 contains（40 中） | 40 | 36 |
+
+- 失敗の大半はコンパイルエラー。Oxygene のエラーは本物で、手で検証し直した 3 件は Delphi の癖（`;` のない
+  `procedure Main`、`static method`）で落ちる。モデルは Oxygene をほとんど知らない。
+- 思考ありは、どの方言でも思考なしより良い。8192 にしたので、思考ありで本文が空のまま終わったのは 7 件だけ。
+- Delphi の思考ありで時間切れが 19 件ある（ほかの方言にはほとんどない）。原因は調べていない。
+- DESIGN 8.17 の速度の行（tokens/s、MTP の下書きの採用率、H49）は `qlora_eval` の報告にない。2026-12-05 の Ollama のログにある。
+
+次にやること:
+1. M4: `data/dataset-v1` で学習する（DESIGN 8.11 の M4: 参照の対数確率、H43、スモーク、本番）。
+2. 必要なら: データカードの話題の件数、ログからの速度の行、Delphi の時間切れ。
+
+## ローカルセッション16 の続き（2026-11-27）：タスク種別と話題の枠を付けて本番 1 回目、Oxygene の修正のヒント
 
 本番 1 回目を 2 回止めた（再起動を伴う Hermes の更新と、集計のため）。1,218 ジョブの時点で採用は 1,154 件
 （fix 以外 800 件、fix 354 件）で、偏っていた（fix 31 %、unit 6 %、convert 7 %。Oxygene の games は 13 ジョブで 0 件）。

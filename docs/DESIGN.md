@@ -4380,6 +4380,70 @@ the bf16 curve follows the CPU fp32 curve (no fixed tolerance was set
 before measuring; judged on the curve above) and the two-device path
 works, bf16 included.
 
+**M4 measured (2026-12-06 – 12-08**, harness owner, `samples/qwen-lora/work/m4/`,
+git-ignored; the 27B blob `sha256-f5f1dd89…`, data set v1). **M4's exit
+condition holds**: the run finished and the best checkpoint by
+validation loss is `ckpt-00002396`, the last one.
+- **Reference and H43.** `llama-server` on the Q4 file on the GPU gave
+  the top 20 of 27 prompts (the 24 of "H43 in detail" plus three chat
+  texts). Precision reference, user decision 2026-12-05: our own fp32
+  forward on the CPU (1 676 s); the 27B has no F32 copy that fits in RAM
+  or VRAM. Our bf16 on the cards (136 s) against it: top-1 27/27, 19/19
+  where the margin exceeds 0.5, mean difference over the top 10 at most
+  0.080, but **one prompt over the 0.15 limit**: chat-005, 0.195 with the
+  fp32 head and 0.160 with the fp16 head (8.13); its ranks 3–10 lie at
+  log-probabilities −6 to −7. The user accepted it and went on (R2).
+  Coarse check against the Q4 server: top-1 27/27, largest difference
+  1.12 (text-chat).
+- **Smoke** (20 updates, split 36, default device order): the loss goes
+  from 0.326 at update 1 to 0.20–0.29, which is noisy at one sample per
+  batch. Peak 14.55 / 14.37 GiB on the whole card. 86.7 s per update,
+  37 positions/s: **under R6's 60, so two epochs** (user decision). Not
+  under the stop line of 30.
+- **Speed probe** (3 updates each; s/update for updates 2–3). fp32 GEMM
+  on these cards is about 30 times slower than fp16/bf16, and blocks on
+  the second HIP device cost extra; the cause is not established (the
+  9060 XT sits behind a PCIe 4.0 x4 chipset link). Default order 36/28:
+  74.6. Default 40/24 with fp16 head: 68.9. **Swapped order
+  (`HIP_VISIBLE_DEVICES=1,0`, the 9060 XT first) 44/20: 57.5.** Swapped
+  36: 59.7. Swapped 30: 61.8. `TORCH_BLAS_PREFER_HIPBLASLT=0` silences
+  hipBLASLt's refusals in the swapped order. The fp16 head did not change
+  the update time.
+- **The run:** `--compute bf16 --epochs 2 --valid valid.jsonl`, the other
+  settings at their defaults (rank 16, alpha 32, lr 1e-4, warm-up 50,
+  budget 2048, 2 batches per update). 2 396 updates (1 197 per epoch,
+  about 4.3 samples per update), 48 positions/s, 65 s per update. Started
+  2026-12-06 03:31, ended 12-08 09:36 (exit 0), about 54 h with three
+  restarts:
+  - **Validation runs at every checkpoint, not only at the epoch's end.**
+    One pass over the 272 validation records takes about 24 min. At 50
+    updates per checkpoint that is about 9 h per epoch. Restarted at
+    update 100 with `--ckpt-every 250`, which is not in the configuration
+    hash.
+  - **OOM on the 9060 XT at update 921** (2026-12-06 22:00, split 44):
+    14.04 GiB allocated by PyTorch plus 1.03 GiB reserved but unused (a
+    fragmentation sign). The run resumed from update 750 on its own,
+    losing about 3 h. Restarted by hand with split 40.
+  - At split 40 the same samples still hit the 9060 XT's limit twice
+    (03:21, 07:50), but the allocator recovered both times. Near the end
+    of epoch 1 the 9070 XT reached 15.2 GiB as well, so split 36 was
+    dropped. From the epoch-1 checkpoint (update 1197) the run continued
+    with `PYTORCH_HIP_ALLOC_CONF=expandable_segments:True`, at the same
+    speed (47.5 → 47.8 positions/s). In epoch 2 the peaks were 14.35 /
+    12.58 GiB, against 15.3–15.7 / 15.2 before, with no allocation
+    failure.
+  - The whole-card peak above R5's 15.5 GiB was seen at 05:08 on the
+    first day and not acted on; it should have been. The smoke's 20
+    updates did not meet the long samples.
+- **Validation loss** (update: loss): 50: 0.158, 100: 0.144, 250: 0.132,
+  500: 0.125, 750: 0.122, 1000: 0.120, 1197 (end of epoch 1): 0.1175,
+  1250: 0.1182, 1500: 0.1181, 1750: 0.1168, 2000: 0.1164, 2250: 0.1156,
+  **2396: 0.11556**. The training loss fell to about 0.09 in epoch 2. The
+  validation loss stayed flat for 300 updates and then fell again as the
+  learning rate went down. Not a rise in R7's sense; the user chose to
+  run to the end. `TCheckpoints` keeps the lowest-validation checkpoint
+  besides the last three. On disk: 2000, 2250, 2396.
+
 H43 in detail. Reference: the bundled `llama-server` started by hand on
 the same GGUF (`/completion`, `n_predict` 1, `n_probs` 20), for 24 prompts
 of 1, 2, 5, 63, 64, 65, 130 and about 600 tokens (single token: no

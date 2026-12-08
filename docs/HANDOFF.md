@@ -6,7 +6,59 @@ Read this first when resuming. Decisions and rationale: [DESIGN.md](DESIGN.md).
 Status at a glance of the knowledge-package and fine-tuning work:
 [progress.md](progress.md).
 
-## Local session 16, continued (2026-12-05): data set v1 and the baseline evaluation, M3 done — resume here
+## Local session 16, continued (2026-12-08): M4 done, the 27B trained — resume here
+
+The full M4 run on data set v1 finished on 2026-12-08 at 09:36 (exit 0):
+2 epochs, 2 396 updates, about 54 h with three restarts. **Best
+checkpoint: `samples/qwen-lora/work/m4/run/out/ckpt/ckpt-00002396`
+(the last one), validation loss 0.11556.** Also on disk: 2000 (0.1164)
+and 2250 (0.1156). Everything is in DESIGN 8.11, "M4 measured":
+H43, smoke, speed probe, the run, its restarts and the validation curve.
+Harness owner's work, no agents. The code change of M4 (head product in
+fp16) is `7aa43d4`.
+
+How the run was set up (scripts in `work/m4/`, git-ignored):
+- `env.sh`:
+  - `HIP_VISIBLE_DEVICES=1,0` (the 9060 XT is cuda:0) and split 40/24.
+    The split was 44 until the OOM of 2026-12-06 22:00.
+  - `TORCH_BLAS_PREFER_HIPBLASLT=0`.
+  - `PYTORCH_HIP_ALLOC_CONF=expandable_segments:True`, from update 1197 on.
+- `run.sh`: `--compute bf16 --epochs 2 --ckpt-every 250 --valid ...`.
+  After a crash it resumes on its own, up to 3 times. Exit 3 (non-finite
+  loss) stops it.
+- H43 missed on one prompt (chat-005: 0.160 against the 0.15 limit, top-1
+  right). The user accepted it.
+
+Lessons for the next run on these cards:
+- Validation runs at every checkpoint (about 24 min for 272 records).
+  Use `--ckpt-every 250` or more.
+- The whole-card VRAM reaches the limit only on the longest samples,
+  which a 20-update smoke does not meet. Act on R5 as soon as the run's
+  VRAM log passes 15.5 GiB. Run with `expandable_segments` from the start.
+- The 9060 XT is the tight card in the swapped order. In late epoch 1 the
+  9070 XT (head, display) also reached 15.2 GiB, so a smaller split is no
+  free fix.
+
+The GPUs are free. gpulog is stopped (user, 2026-12-08). Returning the
+model to Ollama is the user's job.
+
+Next:
+1. M5 (DESIGN 8.11):
+   - Merge `ckpt-00002396` into the Q4 base, `ollama create` under a new
+     name, H45, then the "after" evaluation with the same settings as
+     the baseline (`work/eval/`, 920 replies), and H49.
+   - Keep 2000 as a second candidate.
+   - **User requirement (2026-12-07):** also check that general
+     programming, with Python as the probe, has not got worse. Run a
+     Python coding set on the base and the adapted model with the same
+     settings. A drop in other languages is acceptable. Pick the
+     checkpoint with both results in view.
+2. Optional: the cause of the second-device penalty, by async or pinned
+   offload or saved inputs kept on the device. Try
+   `TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL=1`, since SDPA falls back to
+   math. Also the leftovers of M3 below.
+
+## Local session 16, continued (2026-12-05): data set v1 and the baseline evaluation, M3 done
 
 Run 1 ended; data set v1 is built, committed and pushed (`bed0be5`), and
 the baseline ("before") evaluation is measured. Harness owner's work, no

@@ -56,6 +56,12 @@ Hermes が Pascal の作業にどのモデルを使うかはユーザーが選�
    （`~/.local/bin/qwen-pascal-lora-server`、アダプタは `~/.local/share/qwen-lora/` に複製。128k、`--jinja`、
    MTP のドラフト、mmproj）。動いているあいだは GPU がふさがるので、Ollama でモデルを載せるときや学習のときは
    `systemctl --user stop qwen-pascal-lora` で止める。
+   **Hugging Face で公開（ユーザー、2026-12-09）、public、Apache-2.0：**アダプタは
+   `Tankoha/qwen3.8-27b-pascal-lora`（158 MB の GGUF。カードにベースの blob の sha256、`llama-server` での使い方、
+   M5 の表）、データセット v1 は `datasets/Tankoha/pascal-dialects-sft-v1`（`train`、`valid`、`manifest`。
+   Viewer で両方の分割が読める）。clone は `samples/qwen-lora/work/hf/`（git の対象外、`*.gguf` と `*.jsonl` は LFS）。
+   HF のアカウント名は大文字の T で始まる。更新するときは clone でコミットし、ユーザーのトークンで push する
+   （Web で作ったリポジトリには初期コミットがあり、こちらのコミットはその上に積んである）。
 2. 任意：ドラフトのヘッド `blk.64` を適応後の本体に合わせて学習し直す（R10）。採択率のため。
 3. 任意：2 回目のデータ生成（Oxygene を Mistral で。費用は上記）。
 

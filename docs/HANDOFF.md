@@ -79,6 +79,15 @@ Next:
    While it runs, the GPUs are taken: stop it with
    `systemctl --user stop qwen-pascal-lora` before loading a model in
    Ollama or training.
+   **Published on Hugging Face (user, 2026-12-09), public, Apache-2.0:**
+   the adapter as `Tankoha/qwen3.8-27b-pascal-lora` (the 158 MB GGUF,
+   with a card: base blob sha256, `llama-server` use, the M5 table) and
+   data set v1 as `datasets/Tankoha/pascal-dialects-sft-v1` (`train`,
+   `valid`, `manifest`; the viewer reads both splits). The clones are in
+   `samples/qwen-lora/work/hf/` (git-ignored, `*.gguf` and `*.jsonl` in
+   LFS). The HF account name starts with a capital T. To update: commit
+   in the clone, then push with the user's token (the repositories
+   created on the web came with an initial commit; ours sit on top).
 2. Optional: re-fit the draft head `blk.64` to the adapted trunk (R10),
    for the draft acceptance.
 3. Optional: a second data run (Oxygene by Mistral, see the costs above).

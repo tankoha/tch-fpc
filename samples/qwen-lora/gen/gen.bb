@@ -319,7 +319,20 @@
     [#"Unknown identifier \"base\""
      "Oxygene has no `base`; call the parent with `inherited` (in a constructor: `inherited constructor(args)`)."]
     [#"identifier expected, got \"set\""
-     "Oxygene properties have no `get`/`set` blocks: write `property X: Integer read fX write fX;`, or `write SetX` with a method `SetX(value: Integer)`."]]})
+     "Oxygene properties have no `get`/`set` blocks: write `property X: Integer read fX write fX;`, or `write SetX` with a method `SetX(value: Integer)`."]]
+   ;; Unleashed (2026-12-09): the errors devstral-small-2 repeated in
+   ;; pilot-devstral-fs; each checked against ~/unleashed/fpc
+   "unleashed"
+   [[#"Identifier not found \"(specialize|generic)\""
+     (str "`{$mode unleashed}` writes generics as Delphi does, without the `generic` and `specialize` keywords: "
+          "`TBox<T> = class ... end;` to declare, `TList<Integer>` (unit `Generics.Collections`) to use.")]
+    [#"Identifier not found \"Exception\""
+     "`Exception` and its descendants are declared in `SysUtils`: add `SysUtils` to the `uses` clause."]
+    [#"Type identifier expected"
+     (str "A parameter's type must be a type name: declare a procedural type first, e.g. "
+          "`type TExtract = function(const S: string): TIntArray;`, and write `F: TExtract` in the parameter list.")]
+    [#"\"identifier\" expected but \"END\" found"
+     "`end` is a reserved word and cannot name a parameter, variable or field: rename it (e.g. `AEnd` or `Stop`)."]]})
 
 (def hints-on (not= "0" (System/getenv "GEN_HINTS")))
 

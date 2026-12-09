@@ -4444,6 +4444,80 @@ validation loss is `ckpt-00002396`, the last one.
   run to the end. `TCheckpoints` keeps the lowest-validation checkpoint
   besides the last three. On disk: 2000, 2250, 2396.
 
+**M5 measured (2026-12-08 – 12-09**, harness owner,
+`samples/qwen-lora/work/m5/`, git-ignored). **The adoption rule of 8.17
+holds with thinking on, and the user adopted `ckpt-00002396`
+(2026-12-09).** It is deployed as `qwen3.8-27b-80k-pascal`: the Q8_0
+merge with `num_ctx` 81920.
+- **Merge and the checks of 8.15.** `qlora_merge` of 2396 into the Q4
+  blob gives a 20.1 GB file. The checks ran on the cards with
+  `m5check --gpu 40` over the validation set.
+  - Gain: the loss is 0.2501 for the base, 0.11556 with the adapter and
+    0.11559 merged. 0.9998 of the gain is kept (limit 0.90).
+  - **Fidelity stopped the queue.** The floor (worst mean |base − Z|,
+    where Z merges a zero adapter) is 0.0742. The worst mean |A − M| is
+    0.520, a ratio of 7.0 against the limit of 1.5. The worst prompt is
+    text-ja: a digit continuation with near-tied logits.
+  - The cause is Q8_0's rounding of W0 + D, not the merge code.
+    - All 208 merged tensors are byte-equal to Q8_0(W0 + D) recomputed
+      by `m5tensors`.
+    - The rounding noise is about 30 % of |D| (Frobenius norm), where
+      |D| is 1.5–2 % of |W0|.
+    - A probe merge with the 208 tensors in F16 (`m5merge16`, 26.8 GB)
+      brings the ratio to 0.66. With it, text-ja keeps 0.98 of the
+      adapter's shift, against 0.66–0.72 with Q8_0.
+  - The user accepted the Q8_0 merge (2026-12-09): the F16 file does not
+    fit the cards with a useful context.
+- **H45 holds at 80k.** Ollama 0.40.13 imports the Q8_0 merge, and text,
+  image and tool call pass. At the context of 128k only 58 of 66 layers
+  fit on the GPU (the original fits all 66), so the GPU part of H45
+  stopped the queue. At 96k 5 % runs on the CPU. **At 80k (81920) all of
+  it runs on the GPU, 24 GB.** User decision: deploy at 80k.
+- **Runtime LoRA in Ollama is closed.** Ollama 0.40.13 no longer creates
+  models with LoRA adapters. The bundled `llama-server` still takes
+  `--lora`. Follow-up (user, 2026-12-09): an exporter from `lora.ot` to
+  llama.cpp's LoRA GGUF (HANDOFF).
+- **After evaluation**, with the same settings as the baseline (920
+  replies) and `qlora_eval --speed-ratio 0.875`. Passed / 80 per dialect,
+  verified aggregate / 320:
+
+  | Column | On, before | On, after | Off, before | Off, after |
+  |---|---|---|---|---|
+  | objfpc | 34 | 38 | 24 | 29 |
+  | FPC `delphi` | 35 | 37 | 20 | 34 |
+  | Unleashed | 22 | 46 | 16 | 41 |
+  | Oxygene | 3 | 39 | 0 | 39 |
+  | **verified aggregate** | **94 (29 %)** | **160 (50 %)** | 60 (19 %) | 143 (45 %) |
+  | Delphi (approximation) | 27 | 42 | 23 | 41 |
+  | tool-call / 20 | 20 | 20 | 20 | 19 |
+
+  - Thinking on: the aggregate rises and the flips are 93 up and 27 down
+    (p < 0.0001). No dialect falls, the tool-call check loses nothing and
+    H49 holds: **adopt**.
+  - Thinking off improves as much (0.188 → 0.447). Its tool-call check
+    loses one: tool-09 seed 1 replied that it had no web-search tool. So
+    the rule says no for thinking off; it is reported only.
+- **H49 holds.** On the HumanEval replies, the median goes from 41.5 to
+  37.4 tokens/s (aggregate 40.2 → 35.1), a ratio of 0.875 against 0.70.
+  The MTP draft acceptance fell from 0.795 to 0.689 (journal, weighted
+  by drafted tokens), because the draft head `blk.64` was not adapted
+  (R10).
+- **Python, the user's requirement.** HumanEval's 164 tasks with seeds 1
+  and 2, thinking on, judged in podman.
+  - Before 326/328, after 322/328. Flips: 0 up, 4 down; exact sign test
+    p = 0.125.
+  - The four are real errors: HumanEval/4 seed 2 calls `math.fmean`,
+    which does not exist; /93 has wrong logic with both seeds; /118 seed 2
+    indexes out of range.
+  - Not significant. The user adopted 2396 knowing it (2026-12-09).
+    Checkpoint 2000 stays on disk.
+- **Two fixes in the harness owner's tools.**
+  - `m5check --gpu` moves the log-probabilities to the CPU before
+    `index_select`.
+  - The HumanEval judge (`work/m5/humaneval/judge.bb`) dropped the
+    after-failures from the pairing: it filtered with the map of booleans
+    itself. Fixed and re-judged; the first report said 0 down.
+
 H43 in detail. Reference: the bundled `llama-server` started by hand on
 the same GGUF (`/completion`, `n_predict` 1, `n_probs` 20), for 24 prompts
 of 1, 2, 5, 63, 64, 65, 130 and about 600 tokens (single token: no

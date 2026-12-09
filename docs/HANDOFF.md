@@ -6,7 +6,74 @@ Read this first when resuming. Decisions and rationale: [DESIGN.md](DESIGN.md).
 Status at a glance of the knowledge-package and fine-tuning work:
 [progress.md](progress.md).
 
-## Local session 16, continued (2026-12-08): M4 done, the 27B trained — resume here
+## Local session 16, continued (2026-12-09): M5 done, checkpoint 2396 adopted — resume here
+
+M5 finished on 2026-12-09. **The user adopted `ckpt-00002396`.** It is
+deployed in Ollama as `qwen3.8-27b-80k-pascal`: the Q8_0 merge with
+`num_ctx` 81920. All numbers are in DESIGN 8.11, "M5 measured".
+Harness owner's work, no agents. Scripts and results are in
+`samples/qwen-lora/work/m5/` (git-ignored).
+
+Results:
+- Verified aggregate with thinking on: 94 → 160 of 320. Flips 93 up and
+  27 down. Oxygene 3 → 39 and Unleashed 22 → 46. The adoption rule of
+  8.17 holds.
+- Thinking off: 60 → 143, but one tool-call reply was lost (19/20).
+  It is reported only.
+- H45 holds at 80k. At 128k the merge does not fit the cards (58 of 66
+  layers on the GPU).
+- H49 holds at 0.875. The MTP draft acceptance is 0.795 → 0.689.
+- Python (HumanEval, 2 seeds): 326 → 322 of 328, 4 down and 0 up,
+  p = 0.125. The user accepted it.
+- The fidelity check of 8.15 failed (ratio 7.0, text-ja) because of
+  Q8_0 rounding. The user accepted it. An F16 merge gives 0.66 but does
+  not fit.
+
+Decisions of the user (2026-12-08/09): look for the cause of the
+fidelity outlier first, then go on with the Q8_0 merge; deploy at 80k
+context; adopt 2396 despite the four Python flips.
+
+Generator (`gen/gen.bb`, committed with this record): repair hints for
+Unleashed (`repair-hints`, four compile errors that devstral-small-2
+repeated, each checked against `~/unleashed/fpc`).
+- Pilot `work/gen/pilot-devstral-hint` (the same 20 Unleashed jobs as
+  `pilot-devstral-fs`): 9/20 accepted against 6/20 without hints, and
+  compile-error outcomes 10 → 4. The local Qwen with few-shot had 8/20.
+- But a hint fired on only 4 attempts, and 2 of those jobs were
+  accepted. Two jobs that passed before failed this time. Most of the
+  difference is sampling noise; the hints are worth 1–2 jobs.
+
+Cost estimates for a second data run (from our logs; Bedrock prices
+of November, input $0.5/M and output $1.5/M tokens, about $0.0065 per
+call):
+- Remaking Qwen's 1 049 Oxygene records with Mistral Large 3: about $45
+  ($26–82).
+- Remaking Qwen's 1 140 Unleashed records: about $45 ($37–61).
+- Cost follows calls per accepted record more than the number of
+  records. For Unleashed, Mistral did no better than Qwen in the pilots,
+  so Oxygene comes first if anything is remade.
+
+Left on disk for the user to delete or keep: `work/m5/merged-f16.gguf`
+(26.8 GB, probe only), `work/m5/merged-zero.gguf` (the fidelity floor's
+zero merge). The old model `qwen3.8-27b-128k` is unchanged in Ollama.
+Which model Hermes uses for Pascal work is the user's choice.
+
+Next (none started):
+1. An exporter from `lora.ot` to llama.cpp's LoRA GGUF (user,
+   2026-12-09). Ollama 0.40.13 no longer creates models with LoRA
+   adapters, but the bundled `llama-server` takes `--lora`. This would
+   give the adapter without Q8_0 rounding, and the base at its full
+   context.
+   - Keys: `general.type=adapter`, `adapter.type=lora`,
+     `adapter.lora.alpha=32` (rank 16).
+   - Tensors: `<base>.weight.lora_a` with ne = [in, r] and `.lora_b`
+     with ne = [r, out], for the 208 targets of `GgufMerge.MergeTargets`.
+   - Verify with `llama-server --lora` while the GPUs are free.
+2. Optional: re-fit the draft head `blk.64` to the adapted trunk (R10),
+   for the draft acceptance.
+3. Optional: a second data run (Oxygene by Mistral, see the costs above).
+
+## Local session 16, continued (2026-12-08): M4 done, the 27B trained
 
 The full M4 run on data set v1 finished on 2026-12-08 at 09:36 (exit 0):
 2 epochs, 2 396 updates, about 54 h with three restarts. **Best

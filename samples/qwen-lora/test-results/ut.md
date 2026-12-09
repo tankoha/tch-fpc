@@ -780,3 +780,24 @@ When a case is run again, do not edit its row; append a new row below (the last 
 | UT-DialectVerify-091 | OK |  | 2026-12-06 | fake compiler logs to an absolute path: the compiler runs in <out> since 0a5ded2 (failed from 2026-12-03) |
 | UT-DialectVerify-105 | OK |  | 2026-12-06 | fake compiler logs to an absolute path: the compiler runs in <out> since 0a5ded2 (failed from 2026-12-03) |
 | UT-QwenModel-302 | OK |  | 2026-12-06 | Logits, the head's product in fp16 in bf16 (M4 speed) |
+| UT-LoraExport-001 | OK |  | 2026-12-09 | header and the six keys |
+| UT-LoraExport-002 | OK |  | 2026-12-09 | sha and checkpoint name recorded |
+| UT-LoraExport-003 | OK |  | 2026-12-09 | tensor directory |
+| UT-LoraExport-004 | OK |  | 2026-12-09 | file size |
+| UT-LoraExport-005 | OK |  | 2026-12-09 | tensor data = A and B as stored |
+| UT-LoraExport-006 | OK |  | 2026-12-09 | orientation: the file's A and B give `TLoraPair.Delta` |
+| UT-LoraExport-007 | OK |  | 2026-12-09 | padding of odd sizes |
+| UT-LoraExport-008 | OK |  | 2026-12-09 | no architecture |
+| UT-LoraExport-009 | OK |  | 2026-12-09 | set without `blk.0.attn_gate` |
+| UT-LoraExport-010 | OK |  | 2026-12-09 | adapter dimensions differ |
+| UT-LoraExport-011 | OK |  | 2026-12-09 | cannot create the part file |
+| UT-LoraExport-012 | OK |  | 2026-12-09 | write error removes the part file |
+| UT-LoraExport-013 | OK |  | 2026-12-09 | rename fails |
+| UT-LoraExport-014 | OK |  | 2026-12-09 | an existing OUT is replaced |
+| UT-LoraExport-101 | OK |  | 2026-12-09 | success: BASE CKPT OUT |
+| UT-LoraExport-102 | OK |  | 2026-12-09 | usage errors, exit 2 |
+| UT-LoraExport-103 | OK |  | 2026-12-09 | no base; output is the base |
+| UT-LoraExport-104 | OK |  | 2026-12-09 | empty directory as the checkpoint |
+| UT-LoraExport-105 | OK |  | 2026-12-09 | base's sha256 against the checkpoint's |
+| UT-LoraExport-106 | OK |  | 2026-12-09 | `qlora.base_sha256` of the CLI's check |
+| UT-LoraExport-107 | OK |  | 2026-12-09 | `lora.ot` missing at run time; trailing delimiter |

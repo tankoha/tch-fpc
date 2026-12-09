@@ -58,17 +58,19 @@ Left on disk for the user to delete or keep: `work/m5/merged-f16.gguf`
 zero merge). The old model `qwen3.8-27b-128k` is unchanged in Ollama.
 Which model Hermes uses for Pascal work is the user's choice.
 
-Next (none started):
-1. An exporter from `lora.ot` to llama.cpp's LoRA GGUF (user,
-   2026-12-09). Ollama 0.40.13 no longer creates models with LoRA
-   adapters, but the bundled `llama-server` takes `--lora`. This would
-   give the adapter without Q8_0 rounding, and the base at its full
-   context.
-   - Keys: `general.type=adapter`, `adapter.type=lora`,
-     `adapter.lora.alpha=32` (rank 16).
-   - Tensors: `<base>.weight.lora_a` with ne = [in, r] and `.lora_b`
-     with ne = [r, out], for the 208 targets of `GgufMerge.MergeTargets`.
-   - Verify with `llama-server --lora` while the GPUs are free.
+Next:
+1. **Done (2026-12-09): T23 `qlora_export`**, the adapters as a llama.cpp
+   LoRA adapter GGUF. External design and system flow by the harness
+   owner; detailed design, program flow, UT (21 cases, gate 793/793 and
+   100 % lines) and ITa (6/6) by a Sonnet sub-agent. The 27B adapter is
+   `samples/qwen-lora/work/m5/lora/qwen-pascal-2396.lora.gguf` (158 MB).
+   With it the Q4 blob fits at 128k and agrees with the training-time
+   forward as closely as the frame allows (DESIGN 8.11, "Runtime LoRA
+   with `llama-server`"). Ollama cannot serve it; to use it, the user
+   runs the bundled `llama-server` directly, as in
+   `work/m5/lora/run.sh` (the three environment settings there are
+   needed). Whether Hermes switches from Ollama's `qwen3.8-27b-80k-pascal`
+   to such a server is the user's choice.
 2. Optional: re-fit the draft head `blk.64` to the adapted trunk (R10),
    for the draft acceptance.
 3. Optional: a second data run (Oxygene by Mistral, see the costs above).

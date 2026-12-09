@@ -4517,6 +4517,33 @@ merge with `num_ctx` 81920.
   - The HumanEval judge (`work/m5/humaneval/judge.bb`) dropped the
     after-failures from the pairing: it filtered with the map of booleans
     itself. Fixed and re-judged; the first report said 0 down.
+- **Runtime LoRA with `llama-server` (T23, 2026-12-09).** `qlora_export`
+  writes the adapters as a llama.cpp LoRA adapter GGUF (A and B in fp32,
+  `adapter.lora.alpha` = scale × rank). For 2396: 208 adapters, 416
+  tensors, 158 MB, in 6 s. T23's ITa on the rehearsal model: 6/6 OK,
+  0.0017 against the Pascal forward with the adapter (limit 0.02). The
+  27B check (`work/m5/lora/`) ran the bundled `llama-server` with
+  Ollama's flags (MTP draft, mmproj, flash attention auto):
+  - **The Q4 blob with `--lora` fits at 128k**, all 66 layers on the
+    cards (about 12.5 / 13.3 GB of 16), together with the MTP draft and
+    the mmproj.
+  - Against the Pascal forward with the adapter (A, bf16), mean |Δ|
+    over the top 10: the adapter 0.081 (worst 0.357, text-ja); the Q8_0
+    merge 0.101 (worst 1.017, text-ja). The frame's own error (the
+    server on the base against the Pascal base) is 0.075 (worst 0.327).
+    So the adapter file is at the frame's level, and text-ja's outlier
+    is mostly gone.
+  - Decode speed (greedy, 400 tokens, 3 prompts): 32–37 tokens/s with
+    the adapter, 32–37 with the merge, 32–43 for the base. Draft
+    acceptance about the same as the merge's.
+  - Running it outside Ollama needs three environment settings, because
+    the bundled `llama-server` does not load its ROCm backend by itself,
+    and the bundle's rocBLAS/hipBLASLt have no gfx1201 kernels for the F32
+    products of the adapter (`MUL_MAT failed`, `no kernel image`):
+    `GGML_BACKEND_PATH=/usr/local/lib/ollama/rocm_v7_2/libggml-hip.so`,
+    `LD_LIBRARY_PATH` with `libtorch-rocm/lib` first, then the bundle's
+    `rocm_v7_2` and its parent; and `--device ROCm0,ROCm1` to leave the
+    iGPU out. Ollama itself cannot serve the adapter (0.40.13).
 
 H43 in detail. Reference: the bundled `llama-server` started by hand on
 the same GGUF (`/completion`, `n_predict` 1, `n_probs` 20), for 24 prompts
@@ -4573,11 +4600,13 @@ groups by what their tests need:
 | `TrainData` | JSONL records → rendered text → tokens (cached); length buckets; batches with loss masks | Pascal + Tch |
 | `Checkpoint` | atomic save/restore of adapters, optimiser state and the run state | TchNN |
 | `GgufMerge` | D3: merge, quantise, write (8.15) | Tch |
+| `LoraExport` | the adapters as a llama.cpp LoRA adapter GGUF (T23, after M5) | Tch |
 
 Programs (each a thin `program` over the units): `qlora_inspect` (print
 metadata and tensor directory), `qlora_tokenize`, `qlora_logprobs` (H43),
 `qlora_verify` (the compile/run filter), `qlora_dataset` (filter, dedup,
-split, card), `qlora_train`, `qlora_merge`, `qlora_eval`.
+split, card), `qlora_train`, `qlora_merge`, `qlora_eval`, `qlora_export`
+(after M5).
 
 Tests that need a model file read its path from an environment variable
 and are skipped without it; CI runs the Pascal-only group in the
@@ -5372,6 +5401,7 @@ test.
 | T20 | `qlora_eval` | T06 | against the rehearsal model: the report of 8.17 from a fixed transcript of replies |
 | T21 | bf16 compute (`--compute`), adapters drawn on the CPU (added at M2g, 2026-11-25) | T10, T12, T11, T17 | the default fp32 output byte-identical to before; bf16 logprobs and training close to fp32 on the CPU; then M2g-b on the two cards |
 | T22 | the Oxygene filter row in `DialectVerify` (M3, 2026-11-25) | T06 | the Oxygene files of the ITa as planted; the T19 ITa again with its Oxygene record compiled and run |
+| T23 | `LoraExport`, `qlora_export`: the adapters as a llama.cpp LoRA adapter GGUF (after M5, 2026-12-09; external design and system flow by the harness owner, the rest by a Sonnet sub-agent) | T01, T12, T16, T18 | the bundled `llama-server` loads it; with `--lora` on the all-F32 rehearsal copy it agrees with the Pascal forward with the adapter within 0.02 |
 
 Order: T01–T06 and T08, T13, T14 have no numeric predecessors and come
 first (T06 early, M3 needs it); then T07, T09, T10, T11 (end of M1); then

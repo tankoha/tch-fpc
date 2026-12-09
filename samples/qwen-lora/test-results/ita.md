@@ -165,3 +165,10 @@ When a case is run again, do not edit its row; append a new row below (the last 
 | ITa-T22-005 | OK | - | 2026-11-25 | the T19 ITa with this src/: NG cases (6 OK expected): value 0, limit 0 |
 | ITa-T22-006 | OK | - | 2026-11-25 | T19's x-oxygene compiled, run and rejected: reason "verify: wrong-output" (1 if not verify: wrong-output): value 0, limit 0 |
 | ITa-T22 (driver) | OK | - | 2026-11-25 | summary.tsv tail: exit codes verify 1 (planted faults, expected), t19 0, check 0; 0 other stderr lines (work/ita/T22/errors-other.txt) |
+| ITa-T23-001 | OK | - | 2026-12-09 | exit code of qlora_export: value 0, limit 0 |
+| ITa-T23-002 | OK | - | 2026-12-09 | 78 adapters: max \|file tensor - lora.ot\| over A and B (+ 99 per tensor missing, not F32 or of another size): value 0.00E+000, limit 0.00E+000 |
+| ITa-T23-003 | OK | - | 2026-12-09 | llama-server log "loaded 156 tensors from lora file" against 2n = 156: value 0, limit 0 |
+| ITa-T23-004 | OK | - | 2026-12-09 | 27 prompts: max over prompts of the mean \|Δ logprob\| over the server's top 10, llama-server with --lora against Pascal with the adapter: value 1.72E-003, limit 2.00E-002 |
+| ITa-T23-005 | OK | - | 2026-12-09 | 27 prompts: the same without --lora against Pascal without the adapter: value 1.36E-003, limit 2.00E-002 |
+| ITa-T23-006 | OK | - | 2026-12-09 | prompts whose top-1 differs between llama-server with --lora and Pascal with the adapter although Pascal's margin exceeds 0.5 (count): value 0.00E+000, limit 0.00E+000 |
+| ITa-T23 (driver) | OK | - | 2026-12-09 | summary.tsv tail: exit codes: train 0 export 0 check 0; 0 other stderr lines (work/ita/T23/errors-other.txt) |

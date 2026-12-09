@@ -4094,6 +4094,24 @@ bf16 は再開直後の更新は厳密だが、**GPU の bf16 は実行ごとに
   - `m5check --gpu` は、`index_select` の前に対数確率を CPU に移す。
   - HumanEval の判定（`work/m5/humaneval/judge.bb`）は、学習後に落ちた問題を対比較から外していた。
     真偽値のマップそのもので絞り込んでいたため。直して判定し直した。最初の報告では下りが 0 件と出ていた。
+- **`llama-server` での実行時 LoRA（T23、2026-12-09）。** `qlora_export` はアダプタを llama.cpp の
+  LoRA アダプタ GGUF に書き出す（A と B は fp32、`adapter.lora.alpha` = スケール × ランク）。2396 では
+  アダプタ 208 個、テンソル 416 個、158 MB で、6 秒。リハーサル用モデルでの T23 の ITa は 6/6 OK で、
+  アダプタ付きの Pascal の順伝播との差は 0.0017（上限 0.02）。27B の確認（`work/m5/lora/`）は、
+  同梱の `llama-server` を Ollama と同じ引数（MTP のドラフト、mmproj、flash attention auto）で動かした。
+  - **Q4 の blob に `--lora` を付けると 128k で載る。** 66 層すべてがカードに載り（16 GB のうち約 12.5 / 13.3 GB）、
+    MTP のドラフトと mmproj も一緒に載る。
+  - アダプタ付きの Pascal の順伝播（A、bf16）との上位 10 個の平均 |差|：アダプタ 0.081（最大 0.357、text-ja）、
+    Q8_0 の結合 0.101（最大 1.017、text-ja）。枠組み自体の誤差（ベースのサーバーと Pascal のベース）は
+    0.075（最大 0.327）。アダプタのファイルは枠組みの誤差の水準で、text-ja の外れはほぼ消えた。
+  - 生成速度（貪欲、400 トークン、3 プロンプト）：アダプタ 32〜37 トークン/秒、結合 32〜37、ベース 32〜43。
+    ドラフトの採択率は結合とほぼ同じ。
+  - Ollama の外で動かすには環境の設定が 3 つ要る。同梱の `llama-server` は ROCm のバックエンドを自分では読み込まず、
+    同梱の rocBLAS / hipBLASLt にはアダプタの F32 の積に使う gfx1201 のカーネルがないため
+    （`MUL_MAT failed`、`no kernel image`）。
+    `GGML_BACKEND_PATH=/usr/local/lib/ollama/rocm_v7_2/libggml-hip.so`、`LD_LIBRARY_PATH` は
+    `libtorch-rocm/lib` を先頭に、次に同梱の `rocm_v7_2` とその親。iGPU を外すために `--device ROCm0,ROCm1`。
+    Ollama 自体はアダプタを扱えない（0.40.13）。
 
 H43 の詳細。基準：同じ GGUF に対して手で起動した同梱の `llama-server`（`/completion`、
 `n_predict` 1、`n_probs` 20）。プロンプトは 24 個で、長さは 1、2、5、63、64、65、130、
@@ -4147,11 +4165,12 @@ samples/qwen-lora/
 | `TrainData` | JSONL のレコード → レンダリングした文 → トークン（キャッシュする）。長さ別のバケット。損失のマスク付きのバッチ | Pascal + Tch |
 | `Checkpoint` | アダプタ、オプティマイザの状態、実行の状態を、アトミックに保存・復元する | TchNN |
 | `GgufMerge` | D3：マージ、量子化、書き出し（8.15） | Tch |
+| `LoraExport` | アダプタを llama.cpp の LoRA アダプタ GGUF に書き出す（T23、M5 の後） | Tch |
 
 プログラム（どれもユニットの上の薄い `program`）：`qlora_inspect`（メタデータと
 テンソル一覧の表示）、`qlora_tokenize`、`qlora_logprobs`（H43）、`qlora_verify`
 （コンパイル・実行のフィルタ）、`qlora_dataset`（フィルタ、重複の除去、分割、カード）、
-`qlora_train`、`qlora_merge`、`qlora_eval`。
+`qlora_train`、`qlora_merge`、`qlora_eval`、`qlora_export`（M5 の後）。
 
 モデルのファイルが要るテストは、そのパスを環境変数から読み、無ければスキップする。CI は、
 Pascal だけの組を `no-libtorch` のジョブで、テンソルの組を乱数の小さなモデルを使って
@@ -4813,6 +4832,7 @@ IT ケースを書く。サブエージェント（T02 まで、および T14 �
 | T20 | `qlora_eval` | T06 | リハーサル用モデルに対して：固定した返答の記録から、8.17 の報告を作る |
 | T21 | bf16 の計算（`--compute`）、アダプタの初期値を CPU で引く（M2g で追加、2026-11-25） | T10、T12、T11、T17 | 既定の fp32 の出力が以前とバイト単位で同じ。CPU で bf16 の logprobs と学習が fp32 に近い。続いて 2 枚のカードで M2g-b |
 | T22 | `DialectVerify` の Oxygene のフィルタ行（M3、2026-11-25） | T06 | ITa の Oxygene のファイルが仕込みどおり。T19 の ITa も Oxygene のレコードをコンパイル・実行して再実行 |
+| T23 | `LoraExport`、`qlora_export`：アダプタを llama.cpp の LoRA アダプタ GGUF に書き出す（M5 の後、2026-12-09。外部設計とシステムフローはハーネスの所有者、残りは Sonnet のサブエージェント） | T01、T12、T16、T18 | 同梱の `llama-server` が読み込む。全 F32 のリハーサル用コピーに `--lora` を付けると、アダプタ付きの Pascal の順伝播と 0.02 以内で一致する |
 
 順序：T01〜T06 と T08、T13、T14 は、数値の面で先行するものが無いので最初に行う
 （T06 は早めに。M3 が必要とする）。次に T07、T09、T10、T11（M1 の終わり）。その後に

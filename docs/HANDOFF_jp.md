@@ -43,14 +43,15 @@ devstral-small-2 が繰り返したコンパイルエラー 4 種で、それぞ
 `work/m5/merged-zero.gguf`（忠実度の下限に使ったゼロの結合）。元のモデル `qwen3.8-27b-128k` は Ollama にそのまま残っている。
 Hermes が Pascal の作業にどのモデルを使うかはユーザーが選ぶ。
 
-次（どれも未着手）：
-1. `lora.ot` を llama.cpp の LoRA 用 GGUF に書き出すツール（ユーザー、2026-12-09）。Ollama 0.40.13 は
-   LoRA アダプタ付きのモデルを新たに作れないが、同梱の `llama-server` は `--lora` を受け付ける。
-   これなら Q8_0 の丸めのないアダプタを、元の文脈の長さのベースで使える。
-   - キー：`general.type=adapter`、`adapter.type=lora`、`adapter.lora.alpha=32`（ランク 16）。
-   - テンソル：`<base>.weight.lora_a` は ne = [in, r]、`.lora_b` は ne = [r, out]。対象は
-     `GgufMerge.MergeTargets` の 208 個。
-   - 検証は GPU が空いているときに `llama-server --lora` で行う。
+次：
+1. **完了（2026-12-09）：T23 `qlora_export`。** アダプタを llama.cpp の LoRA アダプタ GGUF に書き出す。
+   外部設計とシステムフローはハーネスの所有者。詳細設計、プログラムフロー、UT（21 件、ゲート 793/793、行 100 %）、
+   ITa（6/6）は Sonnet のサブエージェント。27B のアダプタは
+   `samples/qwen-lora/work/m5/lora/qwen-pascal-2396.lora.gguf`（158 MB）。
+   これを付けると Q4 の blob が 128k で載り、学習時の順伝播と枠組みの誤差の範囲で一致する
+   （DESIGN 8.11「Runtime LoRA with `llama-server`」）。Ollama では使えないので、使うときは同梱の `llama-server` を
+   `work/m5/lora/run.sh` のように直接動かす（そこにある 3 つの環境設定が要る）。Hermes を Ollama の
+   `qwen3.8-27b-80k-pascal` からこのサーバーに切り替えるかどうかはユーザーが決める。
 2. 任意：ドラフトのヘッド `blk.64` を適応後の本体に合わせて学習し直す（R10）。採択率のため。
 3. 任意：2 回目のデータ生成（Oxygene を Mistral で。費用は上記）。
 

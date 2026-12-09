@@ -50,8 +50,12 @@ Hermes が Pascal の作業にどのモデルを使うかはユーザーが選�
    `samples/qwen-lora/work/m5/lora/qwen-pascal-2396.lora.gguf`（158 MB）。
    これを付けると Q4 の blob が 128k で載り、学習時の順伝播と枠組みの誤差の範囲で一致する
    （DESIGN 8.11「Runtime LoRA with `llama-server`」）。Ollama では使えないので、使うときは同梱の `llama-server` を
-   `work/m5/lora/run.sh` のように直接動かす（そこにある 3 つの環境設定が要る）。Hermes を Ollama の
-   `qwen3.8-27b-80k-pascal` からこのサーバーに切り替えるかどうかはユーザーが決める。
+   `work/m5/lora/run.sh` のように直接動かす（そこにある 3 つの環境設定が要る）。**切り替え済み（ユーザー、2026-12-09）：**
+   Hermes のサブエージェント（`~/.hermes/config.yaml` の `delegation`、バックアップは `config.yaml.pre-pascal-lora.bak`）は、
+   `http://localhost:8091/v1` の `qwen3.8-27b-pascal-lora` を使う。提供は user サービス `qwen-pascal-lora.service`
+   （`~/.local/bin/qwen-pascal-lora-server`、アダプタは `~/.local/share/qwen-lora/` に複製。128k、`--jinja`、
+   MTP のドラフト、mmproj）。動いているあいだは GPU がふさがるので、Ollama でモデルを載せるときや学習のときは
+   `systemctl --user stop qwen-pascal-lora` で止める。
 2. 任意：ドラフトのヘッド `blk.64` を適応後の本体に合わせて学習し直す（R10）。採択率のため。
 3. 任意：2 回目のデータ生成（Oxygene を Mistral で。費用は上記）。
 

@@ -69,8 +69,16 @@ Next:
    with `llama-server`"). Ollama cannot serve it; to use it, the user
    runs the bundled `llama-server` directly, as in
    `work/m5/lora/run.sh` (the three environment settings there are
-   needed). Whether Hermes switches from Ollama's `qwen3.8-27b-80k-pascal`
-   to such a server is the user's choice.
+   needed). **Switched (user, 2026-12-09):** Hermes's sub-agent
+   (`delegation` in `~/.hermes/config.yaml`, backup
+   `config.yaml.pre-pascal-lora.bak`) now uses
+   `qwen3.8-27b-pascal-lora` at `http://localhost:8091/v1`, served by
+   the user service `qwen-pascal-lora.service`
+   (`~/.local/bin/qwen-pascal-lora-server`, adapter copied to
+   `~/.local/share/qwen-lora/`; 128k, `--jinja`, MTP draft, mmproj).
+   While it runs, the GPUs are taken: stop it with
+   `systemctl --user stop qwen-pascal-lora` before loading a model in
+   Ollama or training.
 2. Optional: re-fit the draft head `blk.64` to the adapted trunk (R10),
    for the draft acceptance.
 3. Optional: a second data run (Oxygene by Mistral, see the costs above).

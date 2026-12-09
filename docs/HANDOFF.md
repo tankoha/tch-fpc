@@ -53,10 +53,10 @@ call):
   records. For Unleashed, Mistral did no better than Qwen in the pilots,
   so Oxygene comes first if anything is remade.
 
-Left on disk for the user to delete or keep: `work/m5/merged-f16.gguf`
-(26.8 GB, probe only), `work/m5/merged-zero.gguf` (the fidelity floor's
-zero merge). The old model `qwen3.8-27b-128k` is unchanged in Ollama.
-Which model Hermes uses for Pascal work is the user's choice.
+Deleted by the user (2026-12-09): `work/m5/merged-f16.gguf` (probe) and
+`work/m5/merged-zero.gguf` (the fidelity floor's zero merge);
+`merged-2396.gguf` stays. The old model `qwen3.8-27b-128k` is unchanged in
+Ollama. Which model Hermes uses for Pascal work is the user's choice.
 
 Next:
 1. **Done (2026-12-09): T23 `qlora_export`**, the adapters as a llama.cpp

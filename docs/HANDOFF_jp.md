@@ -39,8 +39,8 @@ devstral-small-2 が繰り返したコンパイルエラー 4 種で、それぞ
 - 費用は件数よりも、採用 1 件あたりの呼び出し回数で決まる。Unleashed では試行で Mistral が Qwen を上回らなかったので、
   作り直すなら Oxygene が先。
 
-ディスクに残したもの（消すかどうかはユーザーが決める）：`work/m5/merged-f16.gguf`（26.8 GB、試験用）、
-`work/m5/merged-zero.gguf`（忠実度の下限に使ったゼロの結合）。元のモデル `qwen3.8-27b-128k` は Ollama にそのまま残っている。
+`work/m5/merged-f16.gguf`（試験用）と `work/m5/merged-zero.gguf`（忠実度の下限に使ったゼロの結合）は削除した（ユーザー、2026-12-09）。
+`merged-2396.gguf` は残っている。元のモデル `qwen3.8-27b-128k` は Ollama にそのまま残っている。
 Hermes が Pascal の作業にどのモデルを使うかはユーザーが選ぶ。
 
 次：

@@ -6,7 +6,44 @@ Read this first when resuming. Decisions and rationale: [DESIGN.md](DESIGN.md).
 Status at a glance of the knowledge-package and fine-tuning work:
 [progress.md](progress.md).
 
-## Local session 16, continued (2026-12-09): M5 done, checkpoint 2396 adopted — resume here
+## End of local session 16 (2026-12-09): where things stand — resume here
+
+Local session 16 ran from 2026-11-25 to 12-09 (M3, M4, M5 and T23) and is
+closed here because it grew long. Everything below is committed and
+pushed; the sections after this one are the detailed record.
+
+Theme B is done: the 27B is trained, adopted and in use. What runs now:
+- **Ollama:** `qwen3.8-27b-80k-pascal`, the Q8_0 merge of `ckpt-00002396`
+  at 80k context. The old `qwen3.8-27b-128k` is unchanged.
+- **`llama-server` with the adapter:** user service
+  `qwen-pascal-lora.service`, port 8091, model name
+  `qwen3.8-27b-pascal-lora`, Q4 blob + `qwen-pascal-2396.lora.gguf` at
+  128k. Hermes's `delegation` points to it. **It holds the GPUs** while
+  it runs: `systemctl --user stop qwen-pascal-lora` before training or
+  loading a model in Ollama. The Hermes gateway was stopped by the user
+  after a check (2026-12-09); start it with `hermes gateway restart`.
+- **Hugging Face (public, Apache-2.0):** `Tankoha/qwen3.8-27b-pascal-lora`
+  (the adapter) and `datasets/Tankoha/pascal-dialects-sft-v1` (data set
+  v1). Clones in `samples/qwen-lora/work/hf/`.
+
+On disk (git-ignored): `samples/qwen-lora/work/m4/run/out/ckpt/`
+(checkpoints 2000, 2250, 2396), `work/m5/merged-2396.gguf` (20.1 GB, the
+file Ollama imported) and the M5 scripts and results. The probe merges
+were deleted.
+
+Standing rules of the user: Ollama service operations and sudo are the
+user's; no Python or Node on the host; stop processes by PID; push only
+when asked; never `hermes gateway stop`.
+
+Open, all optional (no decision pending):
+1. Re-fit the MTP draft head `blk.64` to the adapted trunk (R10): draft
+   acceptance fell 0.795 → 0.689.
+2. A second data run: Oxygene remade by Mistral Large 3, about $45
+   (costs in the next section).
+3. Which model Hermes uses for Pascal work (main or sub-agent) is the
+   user's choice.
+
+## Local session 16, continued (2026-12-09): M5 done, checkpoint 2396 adopted
 
 M5 finished on 2026-12-09. **The user adopted `ckpt-00002396`.** It is
 deployed in Ollama as `qwen3.8-27b-80k-pascal`: the Q8_0 merge with

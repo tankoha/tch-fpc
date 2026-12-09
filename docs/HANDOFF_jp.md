@@ -5,7 +5,32 @@
 再開するときは最初にこれを読んでください。決定事項と理由は [DESIGN_jp.md](DESIGN_jp.md) にあります。
 知識パッケージとファインチューニングの作業の状況は [progress_jp.md](progress_jp.md) で一目で見られます。
 
-## ローカルセッション16 の続き（2026-12-09）：M5 完了、チェックポイント 2396 を採用 — ここから再開
+## ローカルセッション16 の終わり（2026-12-09）：現状 — ここから再開
+
+ローカルセッション16 は 2026-11-25 から 12-09 まで（M3、M4、M5、T23）続き、長くなったのでここで閉じる。
+以下はすべてコミットして push 済み。この後の節が詳しい記録。
+
+テーマ B は終わった。27B は学習、採用、利用まで済んでいる。いま動いているもの：
+- **Ollama：**`qwen3.8-27b-80k-pascal`。`ckpt-00002396` の Q8_0 の結合で、文脈 80k。元の `qwen3.8-27b-128k` はそのまま。
+- **アダプタ付きの `llama-server`：**user サービス `qwen-pascal-lora.service`、ポート 8091、モデル名
+  `qwen3.8-27b-pascal-lora`。Q4 の blob と `qwen-pascal-2396.lora.gguf` で 128k。Hermes の `delegation` がこれを向く。
+  **動いているあいだは GPU を占有する**ので、学習や Ollama でモデルを載せる前に `systemctl --user stop qwen-pascal-lora` で止める。
+  Hermes の gateway は確認のあとユーザーが止めた（2026-12-09）。起動は `hermes gateway restart`。
+- **Hugging Face（public、Apache-2.0）：**`Tankoha/qwen3.8-27b-pascal-lora`（アダプタ）と
+  `datasets/Tankoha/pascal-dialects-sft-v1`（データセット v1）。clone は `samples/qwen-lora/work/hf/`。
+
+ディスク上（git の対象外）：`samples/qwen-lora/work/m4/run/out/ckpt/`（チェックポイント 2000、2250、2396）、
+`work/m5/merged-2396.gguf`（20.1 GB、Ollama が取り込んだファイル）、M5 の台本と結果。試験用の結合は削除した。
+
+ユーザーの決まりごと：Ollama のサービス操作と sudo はユーザーが行う。ホストに Python と Node は使わない。
+プロセスは PID で止める。push は頼まれたときだけ。`hermes gateway stop` はしない。
+
+未着手、すべて任意（決定待ちはない）：
+1. MTP のドラフトのヘッド `blk.64` を適応後の本体に合わせて学習し直す（R10）。採択率が 0.795 → 0.689 に下がった。
+2. 2 回目のデータ生成：Oxygene を Mistral Large 3 で作り直す。約 $45（費用は次の節）。
+3. Hermes が Pascal の作業にどのモデルを使うか（メインかサブか）はユーザーが選ぶ。
+
+## ローカルセッション16 の続き（2026-12-09）：M5 完了、チェックポイント 2396 を採用
 
 M5 は 2026-12-09 に終わった。**ユーザーは `ckpt-00002396` を採用した。**
 Ollama に `qwen3.8-27b-80k-pascal` として配置済み。Q8_0 の結合で、`num_ctx` は 81920。

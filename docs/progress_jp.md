@@ -43,7 +43,7 @@
 | 2 回目のデータ生成：objfpc をローカルの devstral-small-2 で | **実施せず**（2026-12-10）：Qwen のパイロットの objfpc 20 ジョブでパイロット。accepted 9/20、1 件あたり 7.3 呼び出し（Qwen は 15/20、2.8）。約 900 件で 58 時間の見積もり。両方が accepted の 6 ジョブでは Qwen のコードが良いのが 3 件、devstral が 1 件 | HANDOFF ローカルセッション17 |
 | T24 リーク検査（`qlora_verify --leak-check`） | **完了**（2026-12-10）：FPC 系方言を `-gh` でビルドし、判定 `leak`。既定は無効（評価とデータセット作成は変わらない）、`gen/gen.bb` が使う。UT 821/821、行 100 %、ITa 8/8 | DESIGN 8.16、8.18、HANDOFF |
 | データセット v1.1 | **作成**（2026-12-10）：リーク検査で見つかったリーク 444 件とメモリエラー 5 件を v1 から除いた。4 970 件（train 4 723、valid 247）、v1 の分割を保つ。Hugging Face で既定の config として公開（v1 は config `v1` で残す）、未学習 | `samples/qwen-lora/data/dataset-v1.1`、DESIGN 8.16 |
-| データセット v1.2 | **作成**（2026-12-11）：v1.1 に、リークしない few-shot とリーク検査で生成した Unleashed の class / match のレコード 85 件（fix 以外 71、fix 14）を足した。5 055 件（train 4 800、valid 255）、v1.1 の分割を保つ。Unleashed の class 50 → 111、match 49 → 91。未学習、未公開 | `samples/qwen-lora/data/dataset-v1.2`、DESIGN 8.16 |
+| データセット v1.2 | **作成**（2026-12-11）：v1.1 に、リークしない few-shot とリーク検査で生成した Unleashed の class / match のレコード 85 件（fix 以外 71、fix 14）を足した。5 055 件（train 4 800、valid 255）、v1.1 の分割を保つ。Unleashed の class 50 → 111、match 49 → 91。Hugging Face で既定の config として公開（v1.1 は config `v1.1` で残す）、未学習 | `samples/qwen-lora/data/dataset-v1.2`、DESIGN 8.16 |
 
 ## この作業の仮説
 

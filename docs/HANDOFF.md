@@ -113,8 +113,10 @@ by `qlora_dataset` with v1's input (`work/dataset-v1.2/`: `prep.bb`,
 `run.sh`, `make-v12.bb`; tokenizer reference extended with `make-ref.bb`
 on the CPU llama-server): all accepted, old records exactly v1's; leak
 check rerun on the 85: all accepted. 5 055 records (train 4 800, valid
-255), v1.1's splits unchanged; card in `data/dataset-v1.2`. Not trained
-on, not on Hugging Face. DESIGN 8.16.
+255), v1.1's splits unchanged; card in `data/dataset-v1.2`. **Published on
+Hugging Face (user, 2026-12-11):** v1.2 the default config (`data/v1.2/`),
+v1.1 the config `v1.1` and the git tag `v1.1` (`6713675`); the card
+explains the change (commit `b3628a1`). Not trained on. DESIGN 8.16.
 **Restarting `qwen-pascal-lora` right after an Ollama run fails** while
 Ollama still holds the model (about 5 min): wait until `ollama ps` is
 empty, then start the service and check its `listening` line.

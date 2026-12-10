@@ -5267,7 +5267,9 @@ evaluation file, leak dirs, seed; tokenizer reference extended): all 85
 accepted and the old records exactly v1's. v1.2 (`data/dataset-v1.2`):
 5 055 records (train 4 800, valid 255); the v1.1 records and splits
 unchanged, the new records with that run's split. Unleashed non-fix
-`class` 50 → 111 and `match` 49 → 91 (v1: 104 and 85).
+`class` 50 → 111 and `match` 49 → 91 (v1: 104 and 85). Published on
+Hugging Face (user, 2026-12-11) as the default config (`data/v1.2/`); v1.1
+becomes the config `v1.1` and the git tag `v1.1`.
 
 **As written for T22 (local session 15, 2026-11-25;
 `samples/qwen-lora/tasks/T22-facts.md`).** The Oxygene row of the filter

@@ -45,7 +45,7 @@ Last updated: 2026-12-11, local session 17 (data set v1.2: v1.1 plus 85 Unleashe
 | Second data run: objfpc by the local devstral-small-2 | **not done** (2026-12-10): pilot on the 20 objfpc jobs of Qwen's pilot: 9/20 accepted, 7.3 calls per record (Qwen 15/20, 2.8); estimated 58 h for about 900 records; on the six jobs both accepted Qwen's code better in three, devstral's in one | HANDOFF local session 17 |
 | T24 leak check (`qlora_verify --leak-check`) | **done** (2026-12-10): FPC dialects built with `-gh`, outcome `leak`; off by default (evaluation and data set building unchanged), used by `gen/gen.bb`; UT 821/821 and 100 % lines, ITa 8/8 | DESIGN 8.16, 8.18, HANDOFF |
 | Data set v1.1 | **built** (2026-12-10): v1 without 444 leaking and 5 memory-error records found by the leak check; 4 970 records (train 4 723, valid 247), v1's splits; published on Hugging Face as the default config (v1 stays as config `v1`), not trained on | `samples/qwen-lora/data/dataset-v1.1`, DESIGN 8.16 |
-| Data set v1.2 | **built** (2026-12-11): v1.1 plus 85 Unleashed class/match records (71 non-fix, 14 fix) generated with a leak-free few-shot and the leak check; 5 055 records (train 4 800, valid 255), v1.1's splits; Unleashed class 50 → 111, match 49 → 91; not trained on, not published | `samples/qwen-lora/data/dataset-v1.2`, DESIGN 8.16 |
+| Data set v1.2 | **built** (2026-12-11): v1.1 plus 85 Unleashed class/match records (71 non-fix, 14 fix) generated with a leak-free few-shot and the leak check; 5 055 records (train 4 800, valid 255), v1.1's splits; Unleashed class 50 → 111, match 49 → 91; published on Hugging Face as the default config (v1.1 stays as config `v1.1`), not trained on | `samples/qwen-lora/data/dataset-v1.2`, DESIGN 8.16 |
 
 ## Hypotheses of this work
 

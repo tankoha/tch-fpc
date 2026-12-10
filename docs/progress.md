@@ -44,7 +44,7 @@ Last updated: 2026-12-10, local session 17 (devstral objfpc pilot: 9/20 against 
 | T23 `qlora_export` (LoRA adapter GGUF for `llama-server`) | **done** (2026-12-09): UT 21 cases (gate 793/793, 100 % lines), ITa 6/6; the 27B adapter fits at 128k and matches the training-time forward at the frame's level (worst 0.36 against 1.02 for the Q8_0 merge); served as `qwen-pascal-lora.service` for Hermes's sub-agent; published on Hugging Face with data set v1 (`Tankoha/qwen3.8-27b-pascal-lora`, `datasets/Tankoha/pascal-dialects-sft-v1`) | DESIGN 8.11, HANDOFF |
 | Second data run: objfpc by the local devstral-small-2 | **not done** (2026-12-10): pilot on the 20 objfpc jobs of Qwen's pilot: 9/20 accepted, 7.3 calls per record (Qwen 15/20, 2.8); estimated 58 h for about 900 records; on the six jobs both accepted Qwen's code better in three, devstral's in one | HANDOFF local session 17 |
 | T24 leak check (`qlora_verify --leak-check`) | **done** (2026-12-10): FPC dialects built with `-gh`, outcome `leak`; off by default (evaluation and data set building unchanged), used by `gen/gen.bb`; UT 821/821 and 100 % lines, ITa 8/8 | DESIGN 8.16, 8.18, HANDOFF |
-| Data set v1.1 | **built** (2026-12-10): v1 without 444 leaking and 5 memory-error records found by the leak check; 4 970 records (train 4 723, valid 247), v1's splits; not published, not trained on | `samples/qwen-lora/data/dataset-v1.1`, DESIGN 8.16 |
+| Data set v1.1 | **built** (2026-12-10): v1 without 444 leaking and 5 memory-error records found by the leak check; 4 970 records (train 4 723, valid 247), v1's splits; published on Hugging Face as the default config (v1 stays as config `v1`), not trained on | `samples/qwen-lora/data/dataset-v1.1`, DESIGN 8.16 |
 
 ## Hypotheses of this work
 

@@ -78,8 +78,13 @@ spec). DESIGN 8.16, 8.18. A T24 binary is built:
 leak check rejects.** Of v1's 4 319 non-Oxygene records, 444 leak and 5
 fail only under heaptrc (memory errors); v1.1 in `data/dataset-v1.1` has
 4 970 records (train 4 723, valid 247), v1's splits kept, the excluded
-ids in `excluded.tsv`, a card. v1 unchanged (M4's data, published on
-Hugging Face). Not uploaded to Hugging Face; not trained on. The run and
+ids in `excluded.tsv`, a card. v1 unchanged (M4's data). **Published on
+Hugging Face (user, 2026-12-10):** in `datasets/Tankoha/pascal-dialects-sft-v1`
+v1.1 is the default config (`data/v1.1/`, with `excluded.tsv`), v1 the
+config `v1` (`data/v1/`) and the git tag `v1` (the state before, `db053ab`);
+the card explains the change (commit `6713675` in the clone
+`work/hf/pascal-dialects-sft-v1`). The viewer reads both configs. Not
+trained on yet. The run and
 the scripts (`extract-v1.bb`, `one.sh`, `make-v11.bb`, results) are in
 `work/leakcheck-v1/` (git-ignored; `work/leakcheck-v1-oldbuild/` is a
 first run on an older build of v1 in `work/dataset-v1/out`, not used).

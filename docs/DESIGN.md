@@ -5246,8 +5246,10 @@ are Unleashed `class` (56 %) and `match` (46 %) and objfpc `fgl` (31 %);
 the samples read leak indeed (no `Free` at all). v1.1 (`data/dataset-v1.1`)
 is v1 without these 449 records: 4 970 records (train 4 723, valid 247),
 the splits of v1 kept (valid a subset of v1's), the ids and outcomes in
-`excluded.tsv`. v1 stays unchanged: M4 trained on it and it is the
-published data set.
+`excluded.tsv`. v1 stays unchanged: M4 trained on it. Published on Hugging
+Face (user, 2026-12-10) in the same repository as v1:
+`datasets/Tankoha/pascal-dialects-sft-v1`, v1.1 the default config
+(`data/v1.1/`), v1 the config `v1` (`data/v1/`) and the git tag `v1`.
 
 **As written for T22 (local session 15, 2026-11-25;
 `samples/qwen-lora/tasks/T22-facts.md`).** The Oxygene row of the filter

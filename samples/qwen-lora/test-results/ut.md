@@ -801,3 +801,33 @@ When a case is run again, do not edit its row; append a new row below (the last 
 | UT-LoraExport-105 | OK |  | 2026-12-09 | base's sha256 against the checkpoint's |
 | UT-LoraExport-106 | OK |  | 2026-12-09 | `qlora.base_sha256` of the CLI's check |
 | UT-LoraExport-107 | OK |  | 2026-12-09 | `lora.ot` missing at run time; trailing delimiter |
+| UT-DialectVerify-401 | OK |  | 2026-12-10 | T24: UnfreedBlocks parsing of the report line |
+| UT-DialectVerify-402 | OK |  | 2026-12-10 | T24: OUT_LEAK, IsGoodOutcome('leak') false, new usage line |
+| UT-DialectVerify-403 | OK |  | 2026-12-10 | T24: option absent, CompileStep arguments unchanged (no -gh) |
+| UT-DialectVerify-404 | OK |  | 2026-12-10 | T24: option present, -gh before -vew |
+| UT-DialectVerify-405 | OK |  | 2026-12-10 | T24: delphi flags, -gh after -Minlinevars only with the option |
+| UT-DialectVerify-406 | OK |  | 2026-12-10 | T24: RunLimitedEnv adds one variable to the inherited environment |
+| UT-DialectVerify-407 | OK |  | 2026-12-10 | T24: real fpc objfpc, freed program accepted, report in <out>/heaptrc.log |
+| UT-DialectVerify-408 | OK |  | 2026-12-10 | T24: real fpc objfpc, leaking program leak 1 |
+| UT-DialectVerify-409 | OK |  | 2026-12-10 | T24: leak with wrong output gives wrong-output |
+| UT-DialectVerify-410 | OK |  | 2026-12-10 | T24: leak with exit code 3 gives run-error 3 |
+| UT-DialectVerify-411 | OK |  | 2026-12-10 | T24: leak without expected file gives no-expected |
+| UT-DialectVerify-412 | OK |  | 2026-12-10 | T24: real fpc fpc-delphi accepted / leak 1 |
+| UT-DialectVerify-413 | OK |  | 2026-12-10 | T24: real Unleashed compiler accepted / leak 1 |
+| UT-DialectVerify-414 | OK |  | 2026-12-10 | T24: forced delphi (fpc-approx) accepted / leak 1 |
+| UT-DialectVerify-415 | OK |  | 2026-12-10 | T24: pitfall samples unchanged with the option |
+| UT-DialectVerify-416 | OK |  | 2026-12-10 | T24: Oxygene unchanged with the option (flatpak run) |
+| UT-DialectVerify-417 | OK |  | 2026-12-10 | T24: missing report gives leak, no heap report |
+| UT-DialectVerify-418 | OK |  | 2026-12-10 | T24: report without unfreed line gives leak, no heap report |
+| UT-DialectVerify-419 | OK |  | 2026-12-10 | T24: unfreed line 0 accepted, 3 leak 3 |
+| UT-DialectVerify-420 | OK |  | 2026-12-10 | T24: option absent, no -gh, HEAPTRC unchanged, report not read |
+| UT-DialectVerify-421 | OK |  | 2026-12-10 | T24: option present, relative work root, HEAPTRC absolute, HOME and PATH inherited |
+| UT-DialectVerify-422 | OK |  | 2026-12-10 | T24: option present, absolute work root, path not doubled |
+| UT-DialectVerify-423 | OK |  | 2026-12-10 | T24: --leak-check anywhere before paths, twice = once, exit 1 |
+| UT-DialectVerify-424 | OK |  | 2026-12-10 | T24: VerifyMain default without the option accepted, exit 0 |
+| UT-DialectVerify-425 | OK |  | 2026-12-10 | T24: after --, upper case, with value, alone: usage exit 2 |
+| UT-DialectVerify-426 | OK |  | 2026-12-10 | T24: --help and no arguments print the new usage line |
+| UT-DialectVerify-427 | OK |  | 2026-12-10 | T24: RunVerifyCLI with real fpc, 0 for freeing and 1 for leaking program |
+| UT-qlora_verify-004 | OK |  | 2026-12-10 | T24: --help prints the new usage line, exit 0 (replaces 001) |
+| UT-qlora_verify-005 | OK |  | 2026-12-10 | T24: no arguments, new usage line, exit 2 (replaces 002) |
+| UT-qlora_verify-006 | OK |  | 2026-12-10 | T24: binary with --leak-check on leaking and freeing samples; twice; without option accepted |

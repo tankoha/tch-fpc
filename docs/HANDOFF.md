@@ -55,8 +55,23 @@ as literals; one leak (devstral 00001, 2 blocks). By reading:
   `class function Create`; devstral raises `EInsufficientFunds` for a
   non-positive deposit). Equal in 1: 00014.
 Conclusion: devstral is not better than Qwen at objfpc in yield or in
-quality; remaking objfpc with it is not worth it. A heaptrc leak check in
-the verifier would be a cheap quality filter (not done).
+quality; remaking objfpc with it is not worth it.
+
+**T24 done (2026-12-10): the leak check in the verifier**, as the user
+asked. `qlora_verify --leak-check` rejects a program of the FPC dialects
+that leaves heap blocks unfreed (outcome `leak`, detail N); off by
+default, so evaluation and data set building are unchanged. External
+design, system flow and ITa by the harness owner, detailed design,
+program flow, UT (UT-DialectVerify-401..427, UT-qlora_verify-004..006;
+001 and 002 retired for the new usage line) and the implementation by a
+Sonnet sub-agent; gate 821/821, 100 % lines; ITa 8/8, run again by the
+harness owner. `gen/gen.bb` passes `--leak-check` (`GEN_LEAK_CHECK=0`
+for an older verifier binary; the gen runs so far used
+`work/proto/T22/bin/qlora_verify`, which refuses the option: build a T24
+binary first) and turns `leak` into a repair request; records carry
+`generator.leak_check`. A leak repaired is not a fix record (fix records
+stay compile-error fixes; adding a leak-fix kind would change the data
+spec). DESIGN 8.16, 8.18.
 
 ## End of local session 16 (2026-12-09): where things stand — resume here
 

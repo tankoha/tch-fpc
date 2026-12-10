@@ -21,6 +21,14 @@ type
     function Cell(const ALn: string; ACol: Integer): string;
     { 308/309: the working directory the compiler was started in }
     procedure CwdOfCompile(const ACase: string; ADelphi: Boolean; out ACwd: string);
+    { T24 helpers }
+    function FileTextOf(const APath: string): string;
+    function JoinedLines(const APath: string): string;
+    function FirstOutDir(const ARoot: string): string;
+    function LeakVerify(const ADir, AName, ASrc, AExp, AForced: string;
+      const E: TEnvRec; ALeak: Boolean; out OK: Boolean): string;
+    function LeakFake(const ADir, AExeLines, AArgsLog: string): TEnvRec;
+    function LeakFakeSrc(const ADir: string; out E: TEnvRec): string;
   published
     procedure TestUT_DialectVerify_001;
     procedure TestUT_DialectVerify_002;
@@ -140,6 +148,34 @@ type
     procedure TestUT_DialectVerify_307;
     procedure TestUT_DialectVerify_308;
     procedure TestUT_DialectVerify_309;
+    { T24: leak check }
+    procedure TestUT_DialectVerify_401;
+    procedure TestUT_DialectVerify_402;
+    procedure TestUT_DialectVerify_403;
+    procedure TestUT_DialectVerify_404;
+    procedure TestUT_DialectVerify_405;
+    procedure TestUT_DialectVerify_406;
+    procedure TestUT_DialectVerify_407;
+    procedure TestUT_DialectVerify_408;
+    procedure TestUT_DialectVerify_409;
+    procedure TestUT_DialectVerify_410;
+    procedure TestUT_DialectVerify_411;
+    procedure TestUT_DialectVerify_412;
+    procedure TestUT_DialectVerify_413;
+    procedure TestUT_DialectVerify_414;
+    procedure TestUT_DialectVerify_415;
+    procedure TestUT_DialectVerify_416;
+    procedure TestUT_DialectVerify_417;
+    procedure TestUT_DialectVerify_418;
+    procedure TestUT_DialectVerify_419;
+    procedure TestUT_DialectVerify_420;
+    procedure TestUT_DialectVerify_421;
+    procedure TestUT_DialectVerify_422;
+    procedure TestUT_DialectVerify_423;
+    procedure TestUT_DialectVerify_424;
+    procedure TestUT_DialectVerify_425;
+    procedure TestUT_DialectVerify_426;
+    procedure TestUT_DialectVerify_427;
   end;
 
 procedure TTestDialectVerify.WriteTestFile(const APath, AContent: string);
@@ -1747,6 +1783,610 @@ var
 begin
   CwdOfCompile('dv-309', False, C);
   AssertEquals(GetCurrentDir, C);
+end;
+
+{ ---- T24: leak check ------------------------------------------------------ }
+
+{ a program that makes one object and (AFree) frees it; AHead goes before the
+  program line (mode directive), AUses is a uses clause or '', AExtra goes
+  before the final `end.` }
+function LeakProg(const AHead, AUses: string; AFree: Boolean; const AExtra: string): string;
+begin
+  Result := AHead + #10 + 'program P;' + #10 + AUses + 'var O: TObject;' + #10
+    + 'begin' + #10 + '  O := TObject.Create;' + #10 + '  WriteLn(''ok'');' + #10;
+  if AFree then
+    Result := Result + '  O.Free;' + #10;
+  Result := Result + AExtra + 'end.' + #10;
+end;
+
+{ the file's text, '' when it cannot be read }
+function TTestDialectVerify.FileTextOf(const APath: string): string;
+begin
+  ReadTextFile(APath, Result);
+end;
+
+{ the lines of a log file joined with '|' (no trailing one) }
+function TTestDialectVerify.JoinedLines(const APath: string): string;
+begin
+  Result := StringReplace(Trim(FileTextOf(APath)), #10, '|', [rfReplaceAll]);
+end;
+
+{ the first directory entry under ARoot (the out directory of one run) }
+function TTestDialectVerify.FirstOutDir(const ARoot: string): string;
+var
+  R: TSearchRec;
+begin
+  Result := '';
+  if FindFirst(ARoot + '/*', faDirectory, R) = 0 then
+  begin
+    repeat
+      if (R.Name <> '.') and (R.Name <> '..') and (Result = '') then
+        Result := ARoot + '/' + R.Name;
+    until FindNext(R) <> 0;
+    FindClose(R);
+  end;
+end;
+
+{ writes ADir/AName.pas and .expected (when AExp <> '#') and verifies with the leak check }
+function TTestDialectVerify.LeakVerify(const ADir, AName, ASrc, AExp, AForced: string;
+  const E: TEnvRec; ALeak: Boolean; out OK: Boolean): string;
+begin
+  WriteTestFile(ADir + '/' + AName + '.pas', ASrc);
+  if AExp <> '#' then
+    WriteTestFile(ADir + '/' + AName + '.expected', AExp);
+  Result := VerifyFile(ADir + '/' + AName + '.pas', AForced, 20, E, ADir + '/w',
+    ALeak, OK);
+end;
+
+{ the fake compiler of the T24 rows: its exe runs AExeLines }
+function TTestDialectVerify.LeakFake(const ADir, AExeLines, AArgsLog: string): TEnvRec;
+begin
+  WriteFakeFpc(ADir + '/fpc', AExeLines, '', AArgsLog, 0);
+  Result := ReadEnvRec(ADir + '/fpc', '', '');
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_401;
+const
+  FULL = 'Heap dump by heaptrc unit of /x/p' + #10
+    + '29 memory blocks allocated : 1589/1616' + #10
+    + '27 memory blocks freed     : 1381/1408' + #10
+    + '%d unfreed memory blocks : %d' + #10 + 'True heap size : 196608' + #10;
+begin
+  AssertEquals(2, UnfreedBlocks(Format(FULL, [2, 208])));
+  AssertEquals(0, UnfreedBlocks(Format(FULL, [0, 0])));
+  AssertEquals(1, UnfreedBlocks(Format(FULL, [1, 8])));
+  AssertEquals(2, UnfreedBlocks(StringReplace(Format(FULL, [2, 208]), #10, #13#10,
+    [rfReplaceAll])));
+  AssertEquals(7, UnfreedBlocks('x unfreed memory blocks : 1' + #10
+    + '7 unfreed memory blocks : 56' + #10));
+  AssertEquals(-1, UnfreedBlocks('-3 unfreed memory blocks : 1' + #10));
+  AssertEquals(-1, UnfreedBlocks(''));
+  AssertEquals(-1, UnfreedBlocks('Heap dump by heaptrc unit of /x/p' + #10
+    + '29 memory blocks allocated : 1589/1616' + #10));
+  AssertEquals(-1, UnfreedBlocks(' unfreed memory blocks : 4' + #10));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_402;
+begin
+  AssertEquals('leak', OUT_LEAK);
+  AssertFalse(IsGoodOutcome('leak'));
+  AssertFalse(IsGoodOutcome('LEAK'));
+  AssertTrue(IsGoodOutcome('accepted'));
+  AssertEquals('usage: qlora_verify [--dialect D] [--timeout SECONDS] [--leak-check] PATH...',
+    K_USAGE);
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_403;
+var
+  L, P, Out, Src: string;
+begin
+  Src := 'work/ut/dv-403/s.pas';
+  Out := GetCurrentDir + '/work/ut/dv-403/out';
+  WriteTestFile(Src, 'program s; begin end.');
+  DeleteFile('work/ut/dv-403/a1.log');
+  DeleteFile('work/ut/dv-403/a2.log');
+  WriteFakeFpc('work/ut/dv-403/f1', 'echo ok', '', GetCurrentDir + '/work/ut/dv-403/a1.log', 0);
+  WriteFakeFpc('work/ut/dv-403/f2', 'echo ok', '', GetCurrentDir + '/work/ut/dv-403/a2.log', 0);
+  AssertTrue(CompileStep('work/ut/dv-403/f1', Src, 'work/ut/dv-403/out', 5000,
+    False, L, P) = csOk);
+  AssertTrue(CompileStep('work/ut/dv-403/f2', Src, 'work/ut/dv-403/out', 5000,
+    False, False, L, P) = csOk);
+  AssertEquals('-vew|-l-|-FE' + Out + '|-FU' + Out + '|' + Src,
+    JoinedLines('work/ut/dv-403/a1.log'));
+  AssertEquals('-vew|-l-|-FE' + Out + '|-FU' + Out + '|' + Src,
+    JoinedLines('work/ut/dv-403/a2.log'));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_404;
+var
+  L, P, Out, Src: string;
+begin
+  Src := 'work/ut/dv-404/s.pas';
+  Out := GetCurrentDir + '/work/ut/dv-404/out';
+  WriteTestFile(Src, 'program s; begin end.');
+  DeleteFile('work/ut/dv-404/a.log');
+  WriteFakeFpc('work/ut/dv-404/f', 'echo ok', '', GetCurrentDir + '/work/ut/dv-404/a.log', 0);
+  AssertTrue(CompileStep('work/ut/dv-404/f', Src, 'work/ut/dv-404/out', 5000,
+    False, True, L, P) = csOk);
+  AssertEquals('-gh|-vew|-l-|-FE' + Out + '|-FU' + Out + '|' + Src,
+    JoinedLines('work/ut/dv-404/a.log'));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_405;
+var
+  L, P, Out, Flags: string;
+begin
+  Out := GetCurrentDir + '/work/ut/dv-405/out';
+  Flags := '-Mdelphiunicode|-Manonymousfunctions|-Mfunctionreferences|-Minlinevars|';
+  WriteTestFile('work/ut/dv-405/s.pas', 'program s; begin end.');
+  DeleteFile('work/ut/dv-405/a1.log');
+  DeleteFile('work/ut/dv-405/a2.log');
+  WriteFakeFpc('work/ut/dv-405/f1', 'echo ok', '', GetCurrentDir + '/work/ut/dv-405/a1.log', 0);
+  WriteFakeFpc('work/ut/dv-405/f2', 'echo ok', '', GetCurrentDir + '/work/ut/dv-405/a2.log', 0);
+  AssertTrue(CompileStep('work/ut/dv-405/f1', 'work/ut/dv-405/s.pas',
+    'work/ut/dv-405/out', 5000, True, True, L, P) = csOk);
+  AssertTrue(CompileStep('work/ut/dv-405/f2', 'work/ut/dv-405/s.pas',
+    'work/ut/dv-405/out', 5000, True, False, L, P) = csOk);
+  AssertEquals(Flags + '-gh|-vew|-l-|-FE' + Out + '|-FU' + Out + '|' + Out + '/s.pas',
+    JoinedLines('work/ut/dv-405/a1.log'));
+  AssertEquals(Flags + '-vew|-l-|-FE' + Out + '|-FU' + Out + '|' + Out + '/s.pas',
+    JoinedLines('work/ut/dv-405/a2.log'));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_406;
+var
+  O, H: string;
+  C: Integer;
+  T: Boolean;
+begin
+  H := GetEnvironmentVariable('HOME');
+  AssertTrue(RunLimitedEnv('/bin/sh', ['-c', 'echo "[$T24_VAR][$HOME]"'], '',
+    'T24_VAR=hello', 5000, O, C, T));
+  AssertEquals('[hello][' + H + ']' + #10, O);
+  AssertEquals(0, C);
+  AssertTrue(RunLimitedEnv('/bin/sh', ['-c', 'echo "[$T24_VAR][$HOME]"'], '',
+    '', 5000, O, C, T));
+  AssertEquals('[][' + H + ']' + #10, O);
+  AssertTrue(RunLimited('/bin/sh', ['-c', 'echo "[$T24_VAR][$HOME]"'], '', 5000,
+    O, C, T));
+  AssertEquals('[][' + H + ']' + #10, O);
+  AssertEquals(0, C);
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_407;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O, D: string;
+begin
+  E := ReadEnvRec('', '', GetEnvironmentVariable('HOME'));
+  O := LeakVerify('work/ut/dv-407', 's', LeakProg('{$mode objfpc}', '', True, ''),
+    'ok'#10, '', E, True, OK);
+  AssertTrue(O, OK);
+  AssertEquals('objfpc', Cell(O, 2));
+  AssertEquals('compiled-run', Cell(O, 3));
+  AssertEquals('accepted', Cell(O, 4));
+  AssertEquals('', Cell(O, 5));
+  D := FirstOutDir('work/ut/dv-407/w');
+  AssertTrue('out dir', D <> '');
+  AssertTrue('0 unfreed memory blocks : 0 in the report',
+    Pos('0 unfreed memory blocks : 0', FileTextOf(D + '/heaptrc.log')) > 0);
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_408;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O, D: string;
+begin
+  E := ReadEnvRec('', '', GetEnvironmentVariable('HOME'));
+  O := LeakVerify('work/ut/dv-408', 's', LeakProg('{$mode objfpc}', '', False, ''),
+    'ok'#10, '', E, True, OK);
+  AssertFalse(O, OK);
+  AssertEquals('leak', Cell(O, 4));
+  AssertEquals('1', Cell(O, 5));
+  AssertEquals(0, Pos('heaptrc', O));
+  AssertEquals(0, Pos('Heap dump', O));
+  AssertEquals(0, Pos('/', Cell(O, 5)));
+  D := FirstOutDir('work/ut/dv-408/w');
+  AssertTrue('1 unfreed memory blocks in the report',
+    Pos('1 unfreed memory blocks :', FileTextOf(D + '/heaptrc.log')) > 0);
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_409;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O: string;
+begin
+  E := ReadEnvRec('', '', GetEnvironmentVariable('HOME'));
+  O := LeakVerify('work/ut/dv-409', 's', LeakProg('{$mode objfpc}', '', False, ''),
+    'no'#10, '', E, True, OK);
+  AssertFalse(OK);
+  AssertEquals('wrong-output', Cell(O, 4));
+  AssertEquals('', Cell(O, 5));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_410;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O: string;
+begin
+  E := ReadEnvRec('', '', GetEnvironmentVariable('HOME'));
+  O := LeakVerify('work/ut/dv-410', 's',
+    LeakProg('{$mode objfpc}', '', False, '  Halt(3);' + #10), 'ok'#10, '', E, True, OK);
+  AssertFalse(OK);
+  AssertEquals('run-error', Cell(O, 4));
+  AssertEquals('3', Cell(O, 5));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_411;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O: string;
+begin
+  E := ReadEnvRec('', '', GetEnvironmentVariable('HOME'));
+  O := LeakVerify('work/ut/dv-411', 's', LeakProg('{$mode objfpc}', '', False, ''),
+    '#', '', E, True, OK);
+  AssertFalse(OK);
+  AssertEquals('no-expected', Cell(O, 4));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_412;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O: string;
+begin
+  E := ReadEnvRec('', '', GetEnvironmentVariable('HOME'));
+  O := LeakVerify('work/ut/dv-412', 'f', LeakProg('{$mode delphi}', '', True, ''),
+    'ok'#10, '', E, True, OK);
+  AssertTrue(O, OK);
+  AssertEquals('fpc-delphi', Cell(O, 2));
+  AssertEquals('compiled-run', Cell(O, 3));
+  AssertEquals('accepted', Cell(O, 4));
+  O := LeakVerify('work/ut/dv-412', 'l', LeakProg('{$mode delphi}', '', False, ''),
+    'ok'#10, '', E, True, OK);
+  AssertFalse(O, OK);
+  AssertEquals('fpc-delphi', Cell(O, 2));
+  AssertEquals('leak', Cell(O, 4));
+  AssertEquals('1', Cell(O, 5));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_413;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O: string;
+begin
+  E := ReadEnvRec('', '', GetEnvironmentVariable('HOME'));
+  if not FileExists(E.FpcUnleashed) then
+    Exit;  { no Unleashed compiler here: nothing to check }
+  O := LeakVerify('work/ut/dv-413', 'f', LeakProg('{$mode unleashed}', '', True, ''),
+    'ok'#10, '', E, True, OK);
+  AssertTrue(O, OK);
+  AssertEquals('unleashed', Cell(O, 2));
+  AssertEquals('compiled-run', Cell(O, 3));
+  AssertEquals('accepted', Cell(O, 4));
+  O := LeakVerify('work/ut/dv-413', 'l', LeakProg('{$mode unleashed}', '', False, ''),
+    'ok'#10, '', E, True, OK);
+  AssertFalse(O, OK);
+  AssertEquals('leak', Cell(O, 4));
+  AssertEquals('1', Cell(O, 5));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_414;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O: string;
+begin
+  E := ReadEnvRec('', '', GetEnvironmentVariable('HOME'));
+  if not FileExists(E.FpcUnleashed) then
+    Exit;  { no Unleashed compiler here: nothing to check }
+  O := LeakVerify('work/ut/dv-414', 'f',
+    LeakProg('{$APPTYPE CONSOLE}', 'uses System.SysUtils;' + #10, True, ''),
+    'ok'#10, 'delphi', E, True, OK);
+  AssertTrue(O, OK);
+  AssertEquals('delphi', Cell(O, 2));
+  AssertEquals('fpc-approx', Cell(O, 3));
+  AssertEquals('accepted', Cell(O, 4));
+  O := LeakVerify('work/ut/dv-414', 'l',
+    LeakProg('{$APPTYPE CONSOLE}', 'uses System.SysUtils;' + #10, False, ''),
+    'ok'#10, 'delphi', E, True, OK);
+  AssertFalse(O, OK);
+  AssertEquals('leak', Cell(O, 4));
+  AssertEquals('1', Cell(O, 5));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_415;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O, D: string;
+begin
+  E := ReadEnvRec('', '', GetEnvironmentVariable('HOME'));
+  O := LeakVerify('work/ut/dv-415', 'a',
+    '{$mode objfpc}' + #10 + 'program a;' + #10 + 'begin' + #10
+    + '  WriteLn(Foo); // expect-error: Identifier not found "Foo"' + #10 + 'end.' + #10,
+    '#', '', E, True, OK);
+  AssertTrue(O, OK);
+  AssertEquals('accepted', Cell(O, 4));
+  D := FirstOutDir('work/ut/dv-415/w');
+  AssertFalse('no report for a compile error', FileExists(D + '/heaptrc.log'));
+  O := LeakVerify('work/ut/dv-415', 'b',
+    '{$mode objfpc}' + #10 + 'program b;' + #10 + 'begin' + #10
+    + '  WriteLn(Foo); // expect-error: Type mismatch' + #10 + 'end.' + #10,
+    '#', '', E, True, OK);
+  AssertFalse(OK);
+  AssertEquals('wrong-error', Cell(O, 4));
+  AssertTrue(Cell(O, 5), Pos('Foo', Cell(O, 5)) > 0);
+  O := LeakVerify('work/ut/dv-415', 'c',
+    '{$mode objfpc}' + #10 + 'program c;' + #10 + 'begin' + #10
+    + '  WriteLn(1); // expect-error: Identifier not found' + #10 + 'end.' + #10,
+    '#', '', E, True, OK);
+  AssertFalse(OK);
+  AssertEquals('compiled-but-should-fail', Cell(O, 4));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_416;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O: string;
+begin
+  E := OxyEnv('dv-416');
+  O := LeakVerify('work/ut/dv-416/s', 'ok', OXY_OK, OXY_OUT, '', E, True, OK);
+  AssertTrue(O, OK);
+  AssertEquals('oxygene', Cell(O, 2));
+  AssertEquals('accepted', Cell(O, 4));
+  AssertEquals('', Cell(O, 5));
+  O := LeakVerify('work/ut/dv-416/s', 'wrong', OXY_OK, 'Hello'#10, '', E, True, OK);
+  AssertFalse(OK);
+  AssertEquals('wrong-output', Cell(O, 4));
+  AssertEquals(0, EntryCount(E.OxyRoot));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_417;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O: string;
+begin
+  E := LeakFake('work/ut/dv-417', 'echo ok', '');
+  O := LeakVerify('work/ut/dv-417', 's', 'program s; begin end.', 'ok'#10, '', E, True, OK);
+  AssertFalse(OK);
+  AssertEquals('leak', Cell(O, 4));
+  AssertEquals('no heap report', Cell(O, 5));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_418;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O: string;
+begin
+  E := LeakFake('work/ut/dv-418', 'echo ok' + #10 + 'f=${HEAPTRC#log=}' + #10
+    + 'echo "Heap dump by heaptrc unit of /x" > "$f"', '');
+  O := LeakVerify('work/ut/dv-418', 's', 'program s; begin end.', 'ok'#10, '', E, True, OK);
+  AssertFalse(OK);
+  AssertEquals('leak', Cell(O, 4));
+  AssertEquals('no heap report', Cell(O, 5));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_419;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O: string;
+begin
+  E := LeakFake('work/ut/dv-419a', 'echo ok' + #10 + 'f=${HEAPTRC#log=}' + #10
+    + 'echo "0 unfreed memory blocks : 0" > "$f"', '');
+  O := LeakVerify('work/ut/dv-419a', 's', 'program s; begin end.', 'ok'#10, '', E, True, OK);
+  AssertTrue(O, OK);
+  AssertEquals('accepted', Cell(O, 4));
+  AssertEquals('', Cell(O, 5));
+  E := LeakFake('work/ut/dv-419b', 'echo ok' + #10 + 'f=${HEAPTRC#log=}' + #10
+    + 'echo "3 unfreed memory blocks : 24" > "$f"', '');
+  O := LeakVerify('work/ut/dv-419b', 's', 'program s; begin end.', 'ok'#10, '', E, True, OK);
+  AssertFalse(OK);
+  AssertEquals('leak', Cell(O, 4));
+  AssertEquals('3', Cell(O, 5));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_420;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O, S, B: string;
+  Env: TStringList;
+begin
+  B := GetCurrentDir + '/work/ut/dv-420';
+  E := LeakFake('work/ut/dv-420', 'echo ok' + #10 + 'echo "$HEAPTRC" > ' + B + '/env.log'
+    + #10 + 'echo "5 unfreed memory blocks : 40" > heaptrc.log', B + '/args.log');
+  S := B + '/s.pas';
+  WriteTestFile(S, 'program s; begin end.');
+  WriteTestFile(B + '/s.expected', 'ok'#10);
+  O := VerifyFile(S, '', 20, E, 'work/ut/dv-420/w', OK);
+  AssertTrue(O, OK);
+  AssertEquals('accepted', Cell(O, 4));
+  AssertEquals('', Cell(O, 5));
+  Env := TStringList.Create;
+  try
+    Env.LoadFromFile(B + '/env.log');
+    AssertEquals(GetEnvironmentVariable('HEAPTRC'), Env[0]);
+  finally
+    Env.Free;
+  end;
+  O := VerifyFile(S, '', 20, E, 'work/ut/dv-420/w', False, OK);
+  AssertTrue(O, OK);
+  AssertEquals('accepted', Cell(O, 4));
+  AssertEquals(0, Pos('-gh', FileTextOf(B + '/args.log')));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_421;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O, S, B, H: string;
+  Env: TStringList;
+begin
+  B := GetCurrentDir + '/work/ut/dv-421';
+  E := LeakFake('work/ut/dv-421', 'echo ok' + #10 + 'echo "$HEAPTRC" > ' + B + '/env.log'
+    + #10 + 'echo "$HOME" >> ' + B + '/env.log' + #10 + 'echo "$PATH" >> ' + B
+    + '/env.log' + #10 + 'f=${HEAPTRC#log=}' + #10
+    + 'echo "1 unfreed memory blocks : 8" > "$f"', B + '/args.log');
+  S := B + '/s.pas';
+  WriteTestFile(S, 'program s; begin end.');
+  WriteTestFile(B + '/s.expected', 'ok'#10);
+  O := VerifyFile(S, '', 20, E, 'work/ut/dv-421/w', True, OK);
+  AssertFalse(O, OK);
+  AssertEquals('leak', Cell(O, 4));
+  AssertEquals('1', Cell(O, 5));
+  AssertTrue('-gh logged', Pos('-gh', FileTextOf(B + '/args.log')) > 0);
+  Env := TStringList.Create;
+  try
+    Env.LoadFromFile(B + '/env.log');
+    H := Env[0];
+    AssertTrue(H, Pos('log=' + B + '/w/', H) = 1);
+    AssertEquals('/heaptrc.log', Copy(H, Length(H) - 11, 12));
+    AssertEquals(GetEnvironmentVariable('HOME'), Env[1]);
+    AssertEquals(GetEnvironmentVariable('PATH'), Env[2]);
+    AssertTrue('report written where HEAPTRC says',
+      FileExists(Copy(H, 5, Length(H))));
+  finally
+    Env.Free;
+  end;
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_422;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O, S, B: string;
+  Env: TStringList;
+begin
+  B := GetCurrentDir + '/work/ut/dv-422';
+  E := LeakFake('work/ut/dv-422', 'echo ok' + #10 + 'echo "$HEAPTRC" > ' + B + '/env.log'
+    + #10 + 'f=${HEAPTRC#log=}' + #10 + 'echo "0 unfreed memory blocks : 0" > "$f"', '');
+  S := B + '/s.pas';
+  WriteTestFile(S, 'program s; begin end.');
+  WriteTestFile(B + '/s.expected', 'ok'#10);
+  O := VerifyFile(S, '', 20, E, B + '/w', True, OK);
+  AssertTrue(O, OK);
+  Env := TStringList.Create;
+  try
+    Env.LoadFromFile(B + '/env.log');
+    AssertTrue(Env[0], Pos('log=' + B + '/w/', Env[0]) = 1);
+    AssertEquals(0, Pos(B, Copy(Env[0], 5 + Length(B), Length(Env[0]))));
+  finally
+    Env.Free;
+  end;
+end;
+
+{ the setup of 423/424: a fake compiler whose program reports 2 unfreed blocks }
+function TTestDialectVerify.LeakFakeSrc(const ADir: string; out E: TEnvRec): string;
+begin
+  E := LeakFake(ADir, 'echo ok' + #10 + 'f=${HEAPTRC#log=}' + #10
+    + '[ -z "$f" ] || echo "2 unfreed memory blocks : 16" > "$f"', '');
+  Result := GetCurrentDir + '/' + ADir + '/s.pas';
+  WriteTestFile(Result, 'program s; begin end.');
+  WriteTestFile(GetCurrentDir + '/' + ADir + '/s.expected', 'ok'#10);
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_423;
+var
+  E: TEnvRec;
+  S, Want: string;
+  L: TStringArray;
+  EC, I: Integer;
+begin
+  S := LeakFakeSrc('work/ut/dv-423', E);
+  Want := S + #9 + 'objfpc' + #9 + 'compiled-run' + #9 + 'leak' + #9 + '2';
+  for I := 0 to 3 do
+  begin
+    case I of
+      0: AssertTrue(VerifyMain(['--leak-check', S], 'work/ut/dv-423/w', E, L, EC));
+      1: AssertTrue(VerifyMain(['--dialect', 'objfpc', '--leak-check', S],
+           'work/ut/dv-423/w', E, L, EC));
+      2: AssertTrue(VerifyMain([S, '--leak-check'], 'work/ut/dv-423/w', E, L, EC));
+      3: AssertTrue(VerifyMain(['--leak-check', '--leak-check', S],
+           'work/ut/dv-423/w', E, L, EC));
+    end;
+    AssertEquals(1, Length(L));
+    AssertEquals(Want, L[0]);
+    AssertEquals(1, EC);
+  end;
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_424;
+var
+  E: TEnvRec;
+  S: string;
+  L: TStringArray;
+  EC: Integer;
+begin
+  S := LeakFakeSrc('work/ut/dv-424', E);
+  AssertTrue(VerifyMain(['--dialect', 'objfpc', S], 'work/ut/dv-424/w', E, L, EC));
+  AssertEquals(S + #9 + 'objfpc' + #9 + 'compiled-run' + #9 + 'accepted' + #9, L[0]);
+  AssertEquals(0, EC);
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_425;
+var
+  E: TEnvRec;
+  S: string;
+  L: TStringArray;
+  EC: Integer;
+begin
+  S := LeakFakeSrc('work/ut/dv-425', E);
+  AssertFalse(VerifyMain(['--', '--leak-check'], 'work/ut/dv-425/w', E, L, EC));
+  AssertEquals(2, EC);
+  AssertEquals(K_USAGE, L[0]);
+  AssertFalse(VerifyMain(['--LEAK-CHECK', S], 'work/ut/dv-425/w', E, L, EC));
+  AssertEquals(2, EC);
+  AssertEquals(K_USAGE, L[0]);
+  AssertFalse(VerifyMain(['--leak-check=1', S], 'work/ut/dv-425/w', E, L, EC));
+  AssertEquals(2, EC);
+  AssertEquals(K_USAGE, L[0]);
+  AssertFalse(VerifyMain(['--leak-check'], 'work/ut/dv-425/w', E, L, EC));
+  AssertEquals(2, EC);
+  AssertEquals(K_USAGE, L[0]);
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_426;
+var
+  NoArgs: array of string;
+  E: TEnvRec;
+  L: TStringArray;
+  EC: Integer;
+begin
+  E := ReadEnvRec('', '', '');
+  SetLength(NoArgs, 0);
+  AssertTrue(VerifyMain(['--help'], 'work/ut/dv-426/w', E, L, EC));
+  AssertEquals(0, EC);
+  AssertEquals('usage: qlora_verify [--dialect D] [--timeout SECONDS] [--leak-check] PATH...', L[0]);
+  AssertFalse(VerifyMain(NoArgs, 'work/ut/dv-426/w', E, L, EC));
+  AssertEquals(2, EC);
+  AssertEquals(K_USAGE, L[0]);
+  AssertTrue(Pos('[--leak-check]', L[0]) > 0);
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_427;
+var
+  E: TEnvRec;
+begin
+  E := ReadEnvRec('', '', GetEnvironmentVariable('HOME'));
+  WriteTestFile('work/ut/dv-427/f.pas', LeakProg('{$mode objfpc}', '', True, ''));
+  WriteTestFile('work/ut/dv-427/f.expected', 'ok'#10);
+  WriteTestFile('work/ut/dv-427/l.pas', LeakProg('{$mode objfpc}', '', False, ''));
+  WriteTestFile('work/ut/dv-427/l.expected', 'ok'#10);
+  AssertEquals(0, RunVerifyCLI(['--dialect', 'objfpc', '--leak-check',
+    GetCurrentDir + '/work/ut/dv-427/f.pas'], 'work/ut/dv-427/w', E));
+  AssertEquals(1, RunVerifyCLI(['--dialect', 'objfpc', '--leak-check',
+    GetCurrentDir + '/work/ut/dv-427/l.pas'], 'work/ut/dv-427/w', E));
 end;
 
 var

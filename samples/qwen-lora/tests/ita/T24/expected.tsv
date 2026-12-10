@@ -1,0 +1,10 @@
+ok-objfpc	accepted	accepted
+exc-objfpc	accepted	accepted
+leak-objfpc	accepted	leak
+leak-fpcdelphi	accepted	leak
+leak-unleashed	accepted	leak
+leak-delphi	accepted	leak
+leak-wrong	wrong-output	wrong-output
+leak-run	run-error	run-error
+leak-pitfall	accepted	accepted
+oxy-ok	accepted	accepted

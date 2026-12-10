@@ -43,6 +43,11 @@
 ;; Oxygene only) the repair request adds one explaining sentence; the log
 ;; marks such repairs "hint", the record counts them in
 ;; generator.repair_hints (GEN_HINTS=0: none).
+;; Leak check (T24, 2026-12-10): the verifier runs with --leak-check, so a
+;; program that leaves heap blocks unfreed is rejected as `leak` and gets
+;; a repair request; needs a qlora_verify built with T24 or later
+;; (GEN_LEAK_CHECK=0: off, for an older verifier). The record says
+;; generator.leak_check.
 ;; The generator: Mistral Large 3 on Bedrock by default; with
 ;; GEN_MODEL=ollama:<name> a local Ollama model (http://127.0.0.1:11434,
 ;; the model's own renderer), thinking off unless GEN_THINK=1 (the
@@ -65,6 +70,7 @@
            "bedrock")))
 (def temperature 0.7)
 (def max-repairs 3)
+(def leak-check-on (not= "0" (System/getenv "GEN_LEAK_CHECK")))
 (declare fewshots fewshot-entries)
 (def dialects ["objfpc" "fpc-delphi" "unleashed" "delphi" "oxygene"])
 (def feature-prefix {"objfpc" "objfpc." "fpc-delphi" "fpcdelphi." "unleashed" "unleashed."
@@ -193,7 +199,7 @@
        :expected_stdout (if (= exp "") "" (str exp "\n"))
        :generator {:model model :version @model-version :date (str (java.time.LocalDate/now))
                    :prompt_id (:id job) :temperature temperature :repair_attempts attempt
-                   :fewshot (mapv :source (fewshot-entries job))}})))
+                   :fewshot (mapv :source (fewshot-entries job)) :leak_check leak-check-on}})))
 
 (defn blocks [answer]
   (vec (map second (re-seq #"(?s)```[a-zA-Z]*\n(.*?)```" (or answer "")))))
@@ -276,7 +282,11 @@
             (spit (str w "/main.pas") prog)
             (spit (str w "/main.expected") (or (:expected_stdout rec) ""))
             (let [go (fn []
-                       (let [line (str/trim (:out (p/sh {:dir w} verify-bin "--dialect" dialect "main.pas")))
+                       (let [line (str/trim (:out (apply p/sh {:dir w} verify-bin "--dialect" dialect
+                                                  (concat (when leak-check-on ["--leak-check"]) ["main.pas"]))))
+                             _ (when (str/starts-with? line "usage:")
+                                 (throw (ex-info (str "the verifier refused the arguments (an older qlora_verify without --leak-check? "
+                                                     "build T24 or set GEN_LEAK_CHECK=0): " line) {})))
                              c (str/split line #"\t" -1)
                              v {:outcome (nth c 3 "") :detail (nth c 4 "") :program prog}]
                          (case (:outcome v)
@@ -362,6 +372,12 @@
                         " Make the program and expected_stdout agree exactly (every line break included). Return the whole corrected reply.")
     "run-error" (str "The program stopped with exit code " (:detail v) ". It must end normally with code 0. Return the whole corrected reply.")
     "timeout" "The program did not finish within the time limit. Return the whole corrected reply."
+    "leak" (str "The program printed the expected output, but it does not free all the memory it allocates: "
+                (if (re-matches #"\d+" (str (:detail v)))
+                  (str (:detail v) " heap blocks are still allocated when it ends.")
+                  "the heap check found no report.")
+                " Free every object you create (Free in a try..finally block, or an owner that frees it), "
+                "and keep the output unchanged. Return the whole corrected reply.")
     "no-sections" "The reply must have exactly the four sections ### prompt, ### answer, ### expected_stdout (with the output inside a ```text fence) and ### features. Return the whole reply again in that format."
     (str "The reply was not accepted (" (:outcome v) " " (:detail v) "). Follow the specification exactly and return the whole corrected reply.")))
 

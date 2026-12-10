@@ -1,7 +1,7 @@
 { qlora_verify (T06c) — thin CLI wrapper around the DialectVerify unit.
 
   Command line (facts file):
-    qlora_verify [--dialect D] [--timeout SECONDS] PATH...
+    qlora_verify [--dialect D] [--timeout SECONDS] [--leak-check] PATH...
 
   The logic lives in the unit: RunVerifyCLI (2.22) forwards the whole
   argument vector to VerifyMain (work root work/verify) and prints the

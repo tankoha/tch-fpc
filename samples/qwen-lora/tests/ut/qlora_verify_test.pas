@@ -12,7 +12,7 @@ uses
   SysUtils, Classes, Process, fpcunit, testregistry, consoletestrunner;
 
 const
-  K_USAGE_LINE = 'usage: qlora_verify [--dialect D] [--timeout SECONDS] PATH...';
+  K_USAGE_LINE = 'usage: qlora_verify [--dialect D] [--timeout SECONDS] [--leak-check] PATH...';
 
 type
   TTestQloraVerify = class(TTestCase)
@@ -23,9 +23,10 @@ type
       out AOut: string): Integer;
     function Which(const AName: string): string;
   published
-    procedure TestUT_qlora_verify_001;
-    procedure TestUT_qlora_verify_002;
     procedure TestUT_qlora_verify_003;
+    procedure TestUT_qlora_verify_004;
+    procedure TestUT_qlora_verify_005;
+    procedure TestUT_qlora_verify_006;
   end;
 
 procedure TTestQloraVerify.WriteFile(const APath, AContent: string);
@@ -151,13 +152,16 @@ begin
     Result := '';
 end;
 
-{ UT-qlora_verify-001: --help → usage line once, exit 0. }
-procedure TTestQloraVerify.TestUT_qlora_verify_001;
+{ UT-qlora_verify-001 and 002 are retired (T24: the usage line gained
+  [--leak-check]); 004 and 005 replace them. }
+
+{ UT-qlora_verify-004: --help → the new usage line once, exit 0. }
+procedure TTestQloraVerify.TestUT_qlora_verify_004;
 var
   Exe, Out: string;
   Args: TStringArray;
 begin
-  Exe := BuildProg('work/ut/qv-001');
+  Exe := BuildProg('work/ut/qv-004');
   AssertTrue(Exe <> '');
   SetLength(Args, 1);
   Args[0] := '--help';
@@ -165,14 +169,14 @@ begin
   AssertEquals(K_USAGE_LINE + #10, Out);
 end;
 
-{ UT-qlora_verify-002: no arguments → usage error, exit 2 (exercises the
-  program's `if not VerifyMain` branch and the empty-args print loop). }
-procedure TTestQloraVerify.TestUT_qlora_verify_002;
+{ UT-qlora_verify-005: no arguments → the new usage line, exit 2 (exercises
+  the program's `if not VerifyMain` branch and the empty-args print loop). }
+procedure TTestQloraVerify.TestUT_qlora_verify_005;
 var
   Exe, Out: string;
   Args: TStringArray;
 begin
-  Exe := BuildProg('work/ut/qv-002');
+  Exe := BuildProg('work/ut/qv-005');
   AssertTrue(Exe <> '');
   SetLength(Args, 0);
   AssertEquals(2, RunProg(Exe, Args, Out));
@@ -207,6 +211,47 @@ begin
   AssertEquals(0, RunProg('/bin/sh', Args, Out));
   AssertEquals(P1 + #9 + 'objfpc' + #9 + 'compiled-run' + #9 + 'accepted' + #9 +
     #10, Out);
+end;
+
+{ UT-qlora_verify-006: the binary with --leak-check on a real objfpc sample
+  that leaks one object (leak, exit 1) and on one that frees it (accepted,
+  exit 0); the option twice is the same as once; without it the leaking
+  sample is accepted. }
+procedure TTestQloraVerify.TestUT_qlora_verify_006;
+var
+  Exe, Out, Fpc, L, F, Head, Tail: string;
+  Args: TStringArray;
+
+  function Run(const AArgs: string): Integer;
+  begin
+    SetLength(Args, 2);
+    Args[0] := '-c';
+    Args[1] := 'QLORA_FPC=' + Fpc + ' ' + Exe + ' ' + AArgs;
+    Result := RunProg('/bin/sh', Args, Out);
+  end;
+
+begin
+  Exe := BuildProg('work/ut/qv-006');
+  AssertTrue(Exe <> '');
+  Fpc := Which('fpc');
+  AssertTrue(Fpc <> '');
+  Head := '{$mode objfpc}'#10 + 'program p;'#10 + 'var O: TObject;'#10 + 'begin'#10
+    + '  O := TObject.Create;'#10 + '  WriteLn(''ok'');'#10;
+  Tail := 'end.'#10;
+  L := 'work/ut/qv-006/l.pas';
+  F := 'work/ut/qv-006/f.pas';
+  WriteFile(L, Head + Tail);
+  WriteFile('work/ut/qv-006/l.expected', 'ok'#10);
+  WriteFile(F, Head + '  O.Free;'#10 + Tail);
+  WriteFile('work/ut/qv-006/f.expected', 'ok'#10);
+  AssertEquals(1, Run('--dialect objfpc --leak-check ' + L));
+  AssertEquals(L + #9 + 'objfpc' + #9 + 'compiled-run' + #9 + 'leak' + #9 + '1' + #10, Out);
+  AssertEquals(0, Run('--dialect objfpc --leak-check ' + F));
+  AssertEquals(F + #9 + 'objfpc' + #9 + 'compiled-run' + #9 + 'accepted' + #9 + #10, Out);
+  AssertEquals(0, Run('--leak-check --leak-check ' + F));
+  AssertEquals(F + #9 + 'objfpc' + #9 + 'compiled-run' + #9 + 'accepted' + #9 + #10, Out);
+  AssertEquals(0, Run(L));
+  AssertEquals(L + #9 + 'objfpc' + #9 + 'compiled-run' + #9 + 'accepted' + #9 + #10, Out);
 end;
 
 var

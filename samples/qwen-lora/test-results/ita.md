@@ -172,3 +172,12 @@ When a case is run again, do not edit its row; append a new row below (the last 
 | ITa-T23-005 | OK | - | 2026-12-09 | 27 prompts: the same without --lora against Pascal without the adapter: value 1.36E-003, limit 2.00E-002 |
 | ITa-T23-006 | OK | - | 2026-12-09 | prompts whose top-1 differs between llama-server with --lora and Pascal with the adapter although Pascal's margin exceeds 0.5 (count): value 0.00E+000, limit 0.00E+000 |
 | ITa-T23 (driver) | OK | - | 2026-12-09 | summary.tsv tail: exit codes: train 0 export 0 check 0; 0 other stderr lines (work/ita/T23/errors-other.txt) |
+| ITa-T24-001 | OK | - | 2026-12-10 | without --leak-check: lines differing from the filter before T24 (10 / 10 lines): value 0, limit 0 |
+| ITa-T24-002 | OK | - | 2026-12-10 | with --leak-check: 10 files, outcome as planted (count of mismatches): value 0, limit 0 |
+| ITa-T24-003 | OK | - | 2026-12-10 | leak lines whose detail is not a positive decimal count: value 0, limit 0 |
+| ITa-T24-004 | OK | - | 2026-12-10 | wrong exit codes (expected leakdir 1, leakok 0, plaindir 1; got leakdir 1 leakok 0 plaindir 1): value 0, limit 0 |
+| ITa-T24-005 | OK | - | 2026-12-10 | details with report text or a path (count of lines): value 0, limit 0 |
+| ITa-T24-006 | OK | - | 2026-12-10 | --help without [--leak-check], or --leak-check twice not accepted (exit 1, 1 expected: the directory has planted faults): value 0, limit 0 |
+| ITa-T24-007 | OK | - | 2026-12-10 | the T19 ITa with this src/: NG cases (6 OK expected): value 0, limit 0 |
+| ITa-T24-008 | OK | - | 2026-12-10 | the T20 ITa with this src/: NG cases (5 OK expected): value 0, limit 0 |
+| ITa-T24 (driver) | OK | - | 2026-12-10 | summary.tsv tail: exit codes: old 1 plaindir 1 leakdir 1 leakok 0 help 0 twice 1 t19 0 t20 0 check 0 (the planted faults give 1, expected); 0 other stderr lines (work/ita/T24/errors-other.txt) |

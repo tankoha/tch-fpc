@@ -5219,6 +5219,23 @@ because a wrong sample cannot be detected without one and a model
 trained on it copies the generator's errors. The class list of the
 training configuration, default `compiled-run`, `fpc-approx`, stays.)*
 
+**Leak check (T24, local session 17, 2026-12-10).** With `--leak-check`
+the filter builds the FPC dialects (objfpc, fpc-delphi, Unleashed, and
+Delphi through the Unleashed compiler) with `-gh` and runs the program
+with `HEAPTRC=log=<out>/heaptrc.log`; when the run would be `accepted`,
+`N unfreed memory blocks` with N > 0 gives the new outcome `leak` (detail
+N), a missing report `leak` (`no heap report`). Oxygene is not checked.
+The report must go to a file: without `log=` heaptrc writes to standard
+error, which the filter compares with the expected output. Decisions of
+the user: a leak rejects the record; the check is an option, off by
+default, so `qlora_eval`, `qlora_dataset` and the M5 numbers do not
+change. `gen/gen.bb` passes it from T24 on (`GEN_LEAK_CHECK=0`: off) and
+answers `leak` with a repair request; fix records stay compile-error
+fixes only. Measured: UT 821/821, 100 % lines; ITa 8/8 (without the option
+identical to the filter before; the T19 and T20 ITa unchanged); on the
+twelve objfpc records of the devstral/Qwen comparison only devstral's
+00001 is `leak` (2 blocks).
+
 **As written for T22 (local session 15, 2026-11-25;
 `samples/qwen-lora/tasks/T22-facts.md`).** The Oxygene row of the filter
 table, in `DialectVerify` (T06): the source is copied as `Program.pas`
@@ -5402,6 +5419,7 @@ test.
 | T21 | bf16 compute (`--compute`), adapters drawn on the CPU (added at M2g, 2026-11-25) | T10, T12, T11, T17 | the default fp32 output byte-identical to before; bf16 logprobs and training close to fp32 on the CPU; then M2g-b on the two cards |
 | T22 | the Oxygene filter row in `DialectVerify` (M3, 2026-11-25) | T06 | the Oxygene files of the ITa as planted; the T19 ITa again with its Oxygene record compiled and run |
 | T23 | `LoraExport`, `qlora_export`: the adapters as a llama.cpp LoRA adapter GGUF (after M5, 2026-12-09; external design and system flow by the harness owner, the rest by a Sonnet sub-agent) | T01, T12, T16, T18 | the bundled `llama-server` loads it; with `--lora` on the all-F32 rehearsal copy it agrees with the Pascal forward with the adapter within 0.02 |
+| T24 | the leak check `--leak-check` in `DialectVerify` / `qlora_verify` (after M5, 2026-12-10; external design, system flow and ITa by the harness owner, the rest by a Sonnet sub-agent) | T06, T22 | without the option the result lines equal the filter before T24; with it the ITa files' outcomes as planted (`leak` N in four FPC dialects); the T19 and T20 ITa unchanged |
 
 Order: T01–T06 and T08, T13, T14 have no numeric predecessors and come
 first (T06 early, M3 needs it); then T07, T09, T10, T11 (end of M1); then

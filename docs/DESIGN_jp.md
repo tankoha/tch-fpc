@@ -4677,6 +4677,8 @@ Qwen3.8 27B（128k、Ollama、思考なし）で生成する。上の図と段�
 である。学習の設定にある受け入れる区分の一覧（既定は `compiled-run` と `fpc-approx`）
 はそのまま。）*
 
+**リーク検査（T24、ローカルセッション 17、2026-12-10）。** `--leak-check` を付けると、フィルタは FPC 系の方言（objfpc、fpc-delphi、Unleashed、Unleashed のコンパイラで通す Delphi）を `-gh` でビルドし、`HEAPTRC=log=<out>/heaptrc.log` を付けて実行する。実行結果が `accepted` になるはずのとき、`N unfreed memory blocks` の N が 0 より大きければ新しい判定 `leak`（詳細は N）、レポートが無ければ `leak`（`no heap report`）。Oxygene は検査しない。レポートは必ずファイルに出す：`log=` が無いと heaptrc は標準エラーに書き、フィルタはそれを期待出力と比べてしまう。利用者の決定：リークしたレコードは不合格。検査はオプションで既定は無効なので、`qlora_eval`、`qlora_dataset` と M5 の数字は変わらない。`gen/gen.bb` は T24 から付けて渡し（`GEN_LEAK_CHECK=0` で無効）、`leak` には修復依頼を返す。fix レコードはこれまでどおりコンパイルエラーの修正だけ。実測：UT 821/821、行 100 %。ITa 8/8（オプションなしでは以前のフィルタと同一、T19 と T20 の ITa も変わらず）。devstral と Qwen の比較に使った objfpc 12 件では、`leak` は devstral の 00001（2 ブロック）だけ。
+
 **T22 での形（ローカルセッション 15、2026-11-25。
 `samples/qwen-lora/tasks/T22-facts.md`）。** フィルタの表の Oxygene の行を
 `DialectVerify`（T06）に入れた：ソースを `Program.pas` として .NET Core（Echoes）の
@@ -4833,6 +4835,7 @@ IT ケースを書く。サブエージェント（T02 まで、および T14 �
 | T21 | bf16 の計算（`--compute`）、アダプタの初期値を CPU で引く（M2g で追加、2026-11-25） | T10、T12、T11、T17 | 既定の fp32 の出力が以前とバイト単位で同じ。CPU で bf16 の logprobs と学習が fp32 に近い。続いて 2 枚のカードで M2g-b |
 | T22 | `DialectVerify` の Oxygene のフィルタ行（M3、2026-11-25） | T06 | ITa の Oxygene のファイルが仕込みどおり。T19 の ITa も Oxygene のレコードをコンパイル・実行して再実行 |
 | T23 | `LoraExport`、`qlora_export`：アダプタを llama.cpp の LoRA アダプタ GGUF に書き出す（M5 の後、2026-12-09。外部設計とシステムフローはハーネスの所有者、残りは Sonnet のサブエージェント） | T01、T12、T16、T18 | 同梱の `llama-server` が読み込む。全 F32 のリハーサル用コピーに `--lora` を付けると、アダプタ付きの Pascal の順伝播と 0.02 以内で一致する |
+| T24 | `DialectVerify` / `qlora_verify` のリーク検査 `--leak-check`（M5 の後、2026-12-10。外部設計、システムフロー、ITa はハーネスの所有者、残りは Sonnet のサブエージェント） | T06、T22 | オプションなしでは結果行が T24 前のフィルタと同一。付けると ITa のファイルの判定が仕込みどおり（FPC 系 4 方言で `leak` N）。T19 と T20 の ITa は変わらない |
 
 順序：T01〜T06 と T08、T13、T14 は、数値の面で先行するものが無いので最初に行う
 （T06 は早めに。M3 が必要とする）。次に T07、T09、T10、T11（M1 の終わり）。その後に

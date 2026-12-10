@@ -25,7 +25,9 @@ objfpc の accepted 約 900 件の見積もり：パイロットの比率で 900
 - Qwen が良い 3 件：00001（devstral：リストを解放しない、`Round(x*100)` を Integer の合計に入れて平均、未使用の `Generics.Collections`）、00005（devstral は各文字列の 1〜4 文字目しか見ず、`'my'` の範囲外を読む。「ジェネリック」関数がジェネリックでない。verifier を偶然通っている）、00020（devstral：`yyyy-MM-dd` ではなく既定書式の `TryStrToDate`、使われない `DecodeDate`、常に True の Boolean）。
 - devstral が良い 1 件：00015（Qwen：同じ分岐の 3 重コピー、仮の GUID、`INVALID` を状態にしている）。
 - 一長一短 1 件：00008（Qwen は例外のコンストラクタを `class function Create` で隠す。devstral は入金額が正でないときに `EInsufficientFunds` を投げる）。同等 1 件：00014。
-結論：objfpc では devstral は歩留まりでも品質でも Qwen より良くない。devstral で objfpc を作り直す価値は無い。verifier に heaptrc のリーク検査を入れれば安い品質フィルタになる（未実施）。
+結論：objfpc では devstral は歩留まりでも品質でも Qwen より良くない。devstral で objfpc を作り直す価値は無い。
+
+**T24 完了（2026-12-10）：verifier のリーク検査**（利用者の依頼）。`qlora_verify --leak-check` は、FPC 系方言のプログラムがヒープブロックを解放せずに終わると不合格にする（判定 `leak`、詳細は N）。既定は無効なので、評価とデータセット作成は変わらない。外部設計、システムフロー、ITa はハーネスの所有者。詳細設計、プログラムフロー、UT（UT-DialectVerify-401..427、UT-qlora_verify-004..006。usage 行が変わったため 001 と 002 は廃止）と実装は Sonnet のサブエージェント。ゲート 821/821、行 100 %。ITa 8/8（ハーネスの所有者が再実行して確認）。`gen/gen.bb` は `--leak-check` を渡し（古い verifier では `GEN_LEAK_CHECK=0`。これまでの生成は `work/proto/T22/bin/qlora_verify` を使っており、これはオプションを拒否するので、先に T24 のバイナリをビルドすること）、`leak` を修復依頼に変える。レコードには `generator.leak_check` が入る。リークを直した版は fix レコードにしない（fix レコードはコンパイルエラーの修正だけのまま。リーク修正の種類を足すとデータ仕様が変わる）。DESIGN 8.16、8.18。
 
 ## ローカルセッション16 の終わり（2026-12-09）：現状 — ここから再開
 

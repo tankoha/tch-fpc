@@ -12,7 +12,11 @@
   - stage 3: CollectPascalFiles, VerifyMain
   - T22 (tasks/T22-facts.md): Oxygene compiled with EBuild in the Elements
     flatpak and run with its dotnet (OxygeneStep, RemoveTree, the Oxygene
-    branches of ChooseCompiler and VerifyFile, EBuild's error lines) }
+    branches of ChooseCompiler and VerifyFile, EBuild's error lines)
+  - T24 (docs/detailed-design/T24-detailed.md): optional leak check
+    (--leak-check): -gh, HEAPTRC=log=<out>/heaptrc.log, outcome `leak`
+    (OUT_LEAK, UnfreedBlocks, LeakVerdict, RunLimitedEnv, the overloads of
+    CompileStep and VerifyFile) }
 unit DialectVerify;
 
 {$mode objfpc}{$H+}
@@ -42,6 +46,7 @@ const
   OUT_STATIC_OK = 'static-ok';
   OUT_STATIC_REJECT = 'static-reject';
   OUT_SKIPPED = 'skipped';
+  OUT_LEAK = 'leak';
   K_DEFAULT_TIMEOUT_S = 10;
   K_DETAIL_MAX = 200;
   K_OUT_MAX = 10 * 1024;
@@ -68,7 +73,7 @@ const
     '  </ItemGroup>' + #10 +
     '  <Import Project="$(MSBuildExtensionsPath)\RemObjects Software\Elements\RemObjects.Elements.Echoes.targets" />' + #10 +
     '</Project>' + #10;
-  K_USAGE = 'usage: qlora_verify [--dialect D] [--timeout SECONDS] PATH...';
+  K_USAGE = 'usage: qlora_verify [--dialect D] [--timeout SECONDS] [--leak-check] PATH...';
 
 type
   TEnvRec = record
@@ -92,16 +97,26 @@ function ReadTextFile(APath: string; out AText: string): Boolean;
 function IsPathUsable(APath: string): Boolean;
 function IsGoodOutcome(AOutcome: string): Boolean;
 procedure SortStrings(A: TStringArray);
+function UnfreedBlocks(const ALog: string): Integer;
+function LeakVerdict(const ALogPath: string; out ADetail: string): string;
 function RunLimited(const AExe: string; const AArgs: array of string;
   const ADir: string; ATimeoutMs: Integer; out AOutput: string;
   out AExitCode: Integer; out ATimedOut: Boolean): Boolean;
+function RunLimitedEnv(const AExe: string; const AArgs: array of string;
+  const ADir, AExtraEnv: string; ATimeoutMs: Integer; out AOutput: string;
+  out AExitCode: Integer; out ATimedOut: Boolean): Boolean;
 function CompileStep(ACompiler, ASrcPath, AOutDir: string; ATimeoutMs: Integer;
-  ADelphi: Boolean; out ALog: string; out AExePath: string): TCompileState;
+  ADelphi: Boolean; out ALog: string; out AExePath: string): TCompileState; overload;
+function CompileStep(ACompiler, ASrcPath, AOutDir: string; ATimeoutMs: Integer;
+  ADelphi, ALeakCheck: Boolean; out ALog: string; out AExePath: string): TCompileState; overload;
 function OxygeneStep(AFlatpak, AApp, ASrcPath, AOutDir: string; ATimeoutMs: Integer;
   out ALog: string): TCompileState;
 procedure RemoveTree(const ADir: string);
 function VerifyFile(ASrcName, AForcedDialect: string; ATimeoutSec: Integer;
-  const AEnv: TEnvRec; AWorkRoot: string; out AOK: Boolean): string;
+  const AEnv: TEnvRec; AWorkRoot: string; out AOK: Boolean): string; overload;
+function VerifyFile(ASrcName, AForcedDialect: string; ATimeoutSec: Integer;
+  const AEnv: TEnvRec; AWorkRoot: string; ALeakCheck: Boolean;
+  out AOK: Boolean): string; overload;
 function CollectPascalFiles(APath: string; out AFiles: TStringArray): Boolean;
 function VerifyMain(AArgs: array of string; AWorkRoot: string; const AEnv: TEnvRec;
   out ALines: TStringArray; out AExitCode: Integer): Boolean;
@@ -510,6 +525,61 @@ begin
   Result := (O = OUT_ACCEPTED) or (O = OUT_STATIC_OK) or (O = OUT_SKIPPED);
 end;
 
+{ T24 2.2 N of the first report line `N unfreed memory blocks : M`; -1 when no
+  line has that shape (a non-negative decimal number at the line start). }
+function UnfreedBlocks(const ALog: string): Integer;
+const
+  MARK = ' unfreed memory blocks : ';
+var
+  L: TStringList;
+  I, J, P, V: Integer;
+  Line: string;
+  Digits: Boolean;
+begin
+  Result := -1;
+  L := TStringList.Create;
+  try
+    L.Text := ALog;
+    for I := 0 to L.Count - 1 do
+    begin
+      Line := L[I];
+      P := Pos(MARK, Line);
+      Digits := P > 1;
+      for J := 1 to P - 1 do
+        if (Line[J] < '0') or (Line[J] > '9') then
+          Digits := False;
+      if Digits and TryStrToInt(Copy(Line, 1, P - 1), V) then
+        Exit(V);
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+{ T24 2.3 The outcome of a run whose output matched, from the heaptrc report
+  file: accepted (0 unfreed blocks) or leak (N, or `no heap report`). }
+function LeakVerdict(const ALogPath: string; out ADetail: string): string;
+var
+  T: string;
+  N: Integer;
+begin
+  ADetail := '';
+  Result := OUT_ACCEPTED;
+  N := -1;
+  if ReadTextFile(ALogPath, T) then
+    N := UnfreedBlocks(T);
+  if N < 0 then
+  begin
+    Result := OUT_LEAK;
+    ADetail := 'no heap report';
+  end
+  else if N > 0 then
+  begin
+    Result := OUT_LEAK;
+    ADetail := IntToStr(N);
+  end;
+end;
+
 { 2.17 }
 procedure SortStrings(A: TStringArray);
 var
@@ -552,11 +622,16 @@ end;
 var
   GGroupHook: TGroupHook;
 
-function RunLimited(const AExe: string; const AArgs: array of string;
-  const ADir: string; ATimeoutMs: Integer; out AOutput: string;
+{ T24 2.4 RunLimited with one extra environment variable (`NAME=value`).
+  TProcess.Environment replaces the whole environment when it is not empty,
+  so the variables of this process are copied first; an empty AExtraEnv
+  leaves the Environment empty (the child inherits as before). }
+function RunLimitedEnv(const AExe: string; const AArgs: array of string;
+  const ADir, AExtraEnv: string; ATimeoutMs: Integer; out AOutput: string;
   out AExitCode: Integer; out ATimedOut: Boolean): Boolean;
 var
   P: TProcess;
+  K: Integer;
   Buf: array[0..4095] of Byte;
   N: LongInt;
   OutS: TStringStream;
@@ -597,6 +672,12 @@ begin
       P.CurrentDirectory := Dir;
     P.Options := [poUsePipes, poStderrToOutPut];
     P.OnForkEvent := @GGroupHook.InChild;
+    if AExtraEnv <> '' then
+    begin
+      for K := 1 to GetEnvironmentVariableCount do
+        P.Environment.Add(GetEnvironmentString(K));
+      P.Environment.Add(AExtraEnv);
+    end;
     try
       P.Execute;
     except
@@ -643,9 +724,24 @@ begin
   end;
 end;
 
-{ 2.13 }
+function RunLimited(const AExe: string; const AArgs: array of string;
+  const ADir: string; ATimeoutMs: Integer; out AOutput: string;
+  out AExitCode: Integer; out ATimedOut: Boolean): Boolean;
+begin
+  Result := RunLimitedEnv(AExe, AArgs, ADir, '', ATimeoutMs, AOutput,
+    AExitCode, ATimedOut);
+end;
+
+{ 2.13 (T24: the six-argument form is the form without the leak check) }
 function CompileStep(ACompiler, ASrcPath, AOutDir: string; ATimeoutMs: Integer;
   ADelphi: Boolean; out ALog: string; out AExePath: string): TCompileState;
+begin
+  Result := CompileStep(ACompiler, ASrcPath, AOutDir, ATimeoutMs, ADelphi,
+    False, ALog, AExePath);
+end;
+
+function CompileStep(ACompiler, ASrcPath, AOutDir: string; ATimeoutMs: Integer;
+  ADelphi, ALeakCheck: Boolean; out ALog: string; out AExePath: string): TCompileState;
   procedure WriteRewritten(const APath, AText: string);
   var
     W: TFileStream;
@@ -708,6 +804,8 @@ begin
   N := 5;
   if ADelphi then
     N := N + 4;
+  if ALeakCheck then
+    N := N + 1;
   SetLength(Args, N);
   I := 0;
   if ADelphi then
@@ -719,6 +817,11 @@ begin
     Args[I] := '-Mfunctionreferences';
     Inc(I);
     Args[I] := '-Minlinevars';
+    Inc(I);
+  end;
+  if ALeakCheck then
+  begin
+    Args[I] := '-gh';  { T24: link FPC's heaptrc unit }
     Inc(I);
   end;
   Args[I] := '-vew';
@@ -816,15 +919,27 @@ begin
   RemoveDir(ADir);
 end;
 
-{ 2.14 }
+{ 2.14 (T24: the six-argument form, the one EvalCli and DatasetCli call, is
+  the form without the leak check) }
 function VerifyFile(ASrcName, AForcedDialect: string; ATimeoutSec: Integer;
   const AEnv: TEnvRec; AWorkRoot: string; out AOK: Boolean): string;
+begin
+  Result := VerifyFile(ASrcName, AForcedDialect, ATimeoutSec, AEnv, AWorkRoot,
+    False, AOK);
+end;
+
+function VerifyFile(ASrcName, AForcedDialect: string; ATimeoutSec: Integer;
+  const AEnv: TEnvRec; AWorkRoot: string; ALeakCheck: Boolean;
+  out AOK: Boolean): string;
 var
   Dialect, Comp, CClass, Text, Pitfall, Log, ExePath, RunOut, ExpText: string;
+  HeapEnv: string;
+  LogPath: string;
   Code: Integer;
   TimedOut, Ran: Boolean;
   State: TCompileState;
   W, Outcome, Detail: string;
+  Leak: Boolean;
 begin
   { the source must exist (CLI checks the path); a missing file flows
     through as empty text and is classified, never raised }
@@ -835,6 +950,9 @@ begin
     Dialect := DetectDialect(Text, ASrcName);
   CClass := '';
   Comp := ChooseCompiler(Dialect, AEnv, CClass);
+  { T24: .NET frees memory itself, the option is ignored for Oxygene }
+  Leak := ALeakCheck and (Dialect <> D_OXYGENE);
+  LogPath := '';
   { fresh out dir <workroot>/<n>, n unique per call (salt + per-process
     sequence), so a rerun never collides with a stale directory }
   GVerifySeq := GVerifySeq + 1;
@@ -847,7 +965,7 @@ begin
   begin
     W := AWorkRoot + '/' + IntToStr(GVerifyInit + GVerifySeq);
     State := CompileStep(Comp, ASrcName, W, ATimeoutSec * 1000,
-      (Dialect = D_DELPHI), Log, ExePath);
+      (Dialect = D_DELPHI), Leak, Log, ExePath);
   end;
   if (State = csNoCompiler) or (State = csStartFail) then
   begin
@@ -893,8 +1011,17 @@ begin
         Ran := RunLimited(Comp, ['run', '--command=/app/dotnet/dotnet', AEnv.Elements,
           'Bin/Ex.dll'], W, ATimeoutSec * 1000, RunOut, Code, TimedOut)
       else
-        Ran := RunLimited(ExePath, [], W, ATimeoutSec * 1000, RunOut, Code,
-          TimedOut);
+      begin
+        { T24: the report goes to a file in <out>, never to the output; an
+          absolute path, because the program runs with <out> as its
+          working directory }
+        HeapEnv := '';
+        LogPath := ExpandFileName(W) + '/heaptrc.log';
+        if Leak then
+          HeapEnv := 'HEAPTRC=log=' + LogPath;
+        Ran := RunLimitedEnv(ExePath, [], W, HeapEnv, ATimeoutSec * 1000,
+          RunOut, Code, TimedOut);
+      end;
       if Ran and TimedOut then
       begin
         Outcome := OUT_TIMEOUT;
@@ -910,7 +1037,11 @@ begin
         Detail := '';
         if ReadTextFile(ExpectedPathFor(ASrcName), ExpText) and
            (ExpText = RunOut) then
-          Outcome := OUT_ACCEPTED
+        begin
+          Outcome := OUT_ACCEPTED;
+          if Leak then
+            Outcome := LeakVerdict(LogPath, Detail);  { T24: comes last }
+        end
         else if ReadTextFile(ExpectedPathFor(ASrcName), ExpText) then
           Outcome := OUT_WRONG_OUT
         else
@@ -1012,12 +1143,13 @@ var
   Timeout: Integer;
   Paths, Files, Lines: TStringArray;
   F, Line: string;
-  AllGood, OK: Boolean;
+  AllGood, OK, Leak: Boolean;
 begin
   ALines := [];
   AExitCode := 2;
   Dialect := '';
   Timeout := K_DEFAULT_TIMEOUT_S;
+  Leak := False;
   Paths := [];
   N := Length(AArgs);
   I := 0;
@@ -1060,6 +1192,12 @@ begin
       Inc(I, 2);
       Continue;
     end;
+    if A = '--leak-check' then
+    begin
+      Leak := True;
+      Inc(I);
+      Continue;
+    end;
     if (Length(A) >= 2) and (A[1] = '-') and (A[2] = '-') then
       Exit(SetUsage(ALines, AExitCode));
     ArrAdd(Paths, A);
@@ -1077,7 +1215,7 @@ begin
     for J := 0 to Length(Files) - 1 do
     begin
       OK := False;
-      Line := VerifyFile(Files[J], Dialect, Timeout, AEnv, AWorkRoot, OK);
+      Line := VerifyFile(Files[J], Dialect, Timeout, AEnv, AWorkRoot, Leak, OK);
       if not OK then
         AllGood := False;
       ArrAdd(Lines, Line);

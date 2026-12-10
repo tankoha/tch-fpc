@@ -5236,6 +5236,19 @@ identical to the filter before; the T19 and T20 ITa unchanged); on the
 twelve objfpc records of the devstral/Qwen comparison only devstral's
 00001 is `leak` (2 blocks).
 
+**Data set v1.1 (local session 17, 2026-12-10, user decision).** Data
+set v1 (`data/dataset-v1`, 5 419 records) through the T24 filter with
+`--leak-check`: of the 4 319 records that are not Oxygene, 444 leak (objfpc
+67, fpc-delphi 96, delphi 96, Unleashed 185) and 5 fail only under
+heaptrc (two invalid pointer operations, two reads of freed memory, one
+exit code 1); all stable on repeated runs. By feature the highest rates
+are Unleashed `class` (56 %) and `match` (46 %) and objfpc `fgl` (31 %);
+the samples read leak indeed (no `Free` at all). v1.1 (`data/dataset-v1.1`)
+is v1 without these 449 records: 4 970 records (train 4 723, valid 247),
+the splits of v1 kept (valid a subset of v1's), the ids and outcomes in
+`excluded.tsv`. v1 stays unchanged: M4 trained on it and it is the
+published data set.
+
 **As written for T22 (local session 15, 2026-11-25;
 `samples/qwen-lora/tasks/T22-facts.md`).** The Oxygene row of the filter
 table, in `DialectVerify` (T06): the source is copied as `Program.pas`

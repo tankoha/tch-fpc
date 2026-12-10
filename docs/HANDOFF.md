@@ -71,7 +71,19 @@ for an older verifier binary; the gen runs so far used
 binary first) and turns `leak` into a repair request; records carry
 `generator.leak_check`. A leak repaired is not a fix record (fix records
 stay compile-error fixes; adding a leak-fix kind would change the data
-spec). DESIGN 8.16, 8.18.
+spec). DESIGN 8.16, 8.18. A T24 binary is built:
+`samples/qwen-lora/work/proto/T24/bin/qlora_verify` (from 99174ac).
+
+**Data set v1.1 (2026-12-10, user decision): v1 without the records the
+leak check rejects.** Of v1's 4 319 non-Oxygene records, 444 leak and 5
+fail only under heaptrc (memory errors); v1.1 in `data/dataset-v1.1` has
+4 970 records (train 4 723, valid 247), v1's splits kept, the excluded
+ids in `excluded.tsv`, a card. v1 unchanged (M4's data, published on
+Hugging Face). Not uploaded to Hugging Face; not trained on. The run and
+the scripts (`extract-v1.bb`, `one.sh`, `make-v11.bb`, results) are in
+`work/leakcheck-v1/` (git-ignored; `work/leakcheck-v1-oldbuild/` is a
+first run on an older build of v1 in `work/dataset-v1/out`, not used).
+DESIGN 8.16.
 
 ## End of local session 16 (2026-12-09): where things stand — resume here
 

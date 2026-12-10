@@ -27,7 +27,9 @@ objfpc の accepted 約 900 件の見積もり：パイロットの比率で 900
 - 一長一短 1 件：00008（Qwen は例外のコンストラクタを `class function Create` で隠す。devstral は入金額が正でないときに `EInsufficientFunds` を投げる）。同等 1 件：00014。
 結論：objfpc では devstral は歩留まりでも品質でも Qwen より良くない。devstral で objfpc を作り直す価値は無い。
 
-**T24 完了（2026-12-10）：verifier のリーク検査**（利用者の依頼）。`qlora_verify --leak-check` は、FPC 系方言のプログラムがヒープブロックを解放せずに終わると不合格にする（判定 `leak`、詳細は N）。既定は無効なので、評価とデータセット作成は変わらない。外部設計、システムフロー、ITa はハーネスの所有者。詳細設計、プログラムフロー、UT（UT-DialectVerify-401..427、UT-qlora_verify-004..006。usage 行が変わったため 001 と 002 は廃止）と実装は Sonnet のサブエージェント。ゲート 821/821、行 100 %。ITa 8/8（ハーネスの所有者が再実行して確認）。`gen/gen.bb` は `--leak-check` を渡し（古い verifier では `GEN_LEAK_CHECK=0`。これまでの生成は `work/proto/T22/bin/qlora_verify` を使っており、これはオプションを拒否するので、先に T24 のバイナリをビルドすること）、`leak` を修復依頼に変える。レコードには `generator.leak_check` が入る。リークを直した版は fix レコードにしない（fix レコードはコンパイルエラーの修正だけのまま。リーク修正の種類を足すとデータ仕様が変わる）。DESIGN 8.16、8.18。
+**T24 完了（2026-12-10）：verifier のリーク検査**（利用者の依頼）。`qlora_verify --leak-check` は、FPC 系方言のプログラムがヒープブロックを解放せずに終わると不合格にする（判定 `leak`、詳細は N）。既定は無効なので、評価とデータセット作成は変わらない。外部設計、システムフロー、ITa はハーネスの所有者。詳細設計、プログラムフロー、UT（UT-DialectVerify-401..427、UT-qlora_verify-004..006。usage 行が変わったため 001 と 002 は廃止）と実装は Sonnet のサブエージェント。ゲート 821/821、行 100 %。ITa 8/8（ハーネスの所有者が再実行して確認）。`gen/gen.bb` は `--leak-check` を渡し（古い verifier では `GEN_LEAK_CHECK=0`。これまでの生成は `work/proto/T22/bin/qlora_verify` を使っており、これはオプションを拒否するので、先に T24 のバイナリをビルドすること）、`leak` を修復依頼に変える。レコードには `generator.leak_check` が入る。リークを直した版は fix レコードにしない（fix レコードはコンパイルエラーの修正だけのまま。リーク修正の種類を足すとデータ仕様が変わる）。DESIGN 8.16、8.18。T24 のバイナリはビルド済み：`samples/qwen-lora/work/proto/T24/bin/qlora_verify`（99174ac から）。
+
+**データセット v1.1（2026-12-10、利用者の決定）：v1 からリーク検査で不合格になるレコードを除いたもの。** v1 の Oxygene 以外 4 319 件のうち 444 件がリーク、5 件は heaptrc の下でだけ失敗（メモリエラー）。v1.1 は `data/dataset-v1.1` に 4 970 件（train 4 723、valid 247）。v1 の分割を保ち、除いた id は `excluded.tsv`、カード付き。v1 は変えない（M4 のデータで、Hugging Face で公開中）。Hugging Face には上げておらず、学習にも使っていない。実行とスクリプト（`extract-v1.bb`、`one.sh`、`make-v11.bb`、結果）は `work/leakcheck-v1/`（git 管理外。`work/leakcheck-v1-oldbuild/` は `work/dataset-v1/out` にある v1 の古いビルドに対する最初の実行で、使っていない）。DESIGN 8.16。
 
 ## ローカルセッション16 の終わり（2026-12-09）：現状 — ここから再開
 

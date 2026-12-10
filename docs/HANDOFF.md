@@ -6,6 +6,58 @@ Read this first when resuming. Decisions and rationale: [DESIGN.md](DESIGN.md).
 Status at a glance of the knowledge-package and fine-tuning work:
 [progress.md](progress.md).
 
+## Local session 17 (2026-12-10): devstral objfpc pilot, quality against Qwen
+
+Question of the user: how long would it take to remake objfpc with the
+local devstral-small-2 (few-shot, repair hints)? Not committed yet.
+
+Pilot `work/gen/pilot-devstral-objfpc` (the 20 objfpc jobs of
+`pilot-qwen-fs`, spec-v4 few-shot, 2 workers; no objfpc repair hints
+exist yet): 21:03–21:39, **9/20 accepted, 66 calls, 7.3 calls per
+accepted record, 64 s per call**. Qwen on the same jobs: 15/20, 2.8 calls
+per accepted record. `qwen-pascal-lora.service` was stopped for the run
+and started again.
+
+devstral's compile errors, repeated and not repaired from the message:
+- Delphi generics in objfpc: `TSwapProc<T> = ...`, `class function F<T>`
+  (`"=" expected but "<" found`, `Generics without specialization`);
+  4 jobs.
+- Anonymous types in signatures: `function F(...): array of Integer`,
+  `set of Integer` parameters and results (`Type identifier expected`);
+  5 jobs.
+- Inline `var` in a block (`Illegal expression`).
+- A unit without `interface`/`implementation` (`"IMPLEMENTATION"
+  expected but "BEGIN" found`).
+- A parameter or variable named like a field or a function
+  (`Duplicate identifier`, `Length` shadowed); `override` repeated in the
+  implementation section.
+These are the candidates for objfpc repair hints (none written).
+
+Estimate for about 900 accepted objfpc records: at the pilot's rate
+900 × 7.3 × 64 s / 2 ≈ 58 h; with hints perhaps 5 calls per record,
+about 40 h. Qwen took about 25 h for objfpc in run 1.
+
+Quality of the six jobs both accepted (the prompts differ: each model
+writes its own task). Mechanical checks (scratch script, `fpc -gh` with
+`HEAPTRC=log=`; heaptrc printed nothing on the terminal for Qwen's
+programs, the log file works): no warnings, no expected output written
+as literals; one leak (devstral 00001, 2 blocks). By reading:
+- Qwen better in 3: 00001 (devstral: list not freed, average through
+  `Round(x*100)` into an Integer sum, unused `Generics.Collections`),
+  00005 (devstral checks only characters 1–4 of each string, reads past
+  the end of `'my'`, and the "generic" function is not generic: passes
+  the verifier by luck), 00020 (devstral: `TryStrToDate` with the
+  default format instead of `yyyy-MM-dd`, dead `DecodeDate`, a Boolean
+  that is always True).
+- devstral better in 1: 00015 (Qwen: three copies of the same branch, a
+  placeholder GUID, `INVALID` made a state).
+- Mixed in 1: 00008 (Qwen hides the exception's constructor with a
+  `class function Create`; devstral raises `EInsufficientFunds` for a
+  non-positive deposit). Equal in 1: 00014.
+Conclusion: devstral is not better than Qwen at objfpc in yield or in
+quality; remaking objfpc with it is not worth it. A heaptrc leak check in
+the verifier would be a cheap quality filter (not done).
+
 ## End of local session 16 (2026-12-09): where things stand — resume here
 
 Local session 16 ran from 2026-11-25 to 12-09 (M3, M4, M5 and T23) and is

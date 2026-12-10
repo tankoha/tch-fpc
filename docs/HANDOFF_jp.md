@@ -5,6 +5,28 @@
 再開するときは最初にこれを読んでください。決定事項と理由は [DESIGN_jp.md](DESIGN_jp.md) にあります。
 知識パッケージとファインチューニングの作業の状況は [progress_jp.md](progress_jp.md) で一目で見られます。
 
+## ローカルセッション17（2026-12-10）：devstral の objfpc パイロット、Qwen との品質比較
+
+利用者の質問：objfpc をローカルの devstral-small-2（few-shot、修復ヒント付き）で作り直すとどれくらいかかるか。まだコミットしていない。
+
+パイロット `work/gen/pilot-devstral-objfpc`（`pilot-qwen-fs` の objfpc 20 ジョブ、spec-v4 few-shot、2 ワーカー。objfpc の修復ヒントはまだ無い）：21:03–21:39、**20 件中 9 件 accepted、66 呼び出し、accepted 1 件あたり 7.3 呼び出し、1 呼び出し 64 秒**。同じジョブで Qwen は 20 件中 15 件、accepted 1 件あたり 2.8 呼び出し。実行中は `qwen-pascal-lora.service` を止め、終了後に再開した。
+
+devstral が繰り返し、メッセージだけでは直せなかったコンパイルエラー：
+- objfpc で Delphi 式ジェネリクス：`TSwapProc<T> = ...`、`class function F<T>`（`"=" expected but "<" found`、`Generics without specialization`）。4 ジョブ。
+- シグネチャの無名型：`function F(...): array of Integer`、`set of Integer` の引数と戻り値（`Type identifier expected`）。5 ジョブ。
+- ブロック内のインライン `var`（`Illegal expression`）。
+- `interface`/`implementation` の無いユニット（`"IMPLEMENTATION" expected but "BEGIN" found`）。
+- フィールドや関数と同名の引数・変数（`Duplicate identifier`、`Length` の隠蔽）。実装部で `override` を繰り返す。
+これらが objfpc 修復ヒントの候補（まだ書いていない）。
+
+objfpc の accepted 約 900 件の見積もり：パイロットの比率で 900 × 7.3 × 64 秒 / 2 ≈ 58 時間。ヒントで 1 件あたり 5 呼び出し程度になれば約 40 時間。run 1 で Qwen が objfpc に使ったのは約 25 時間。
+
+両方が accepted になった 6 ジョブの品質（お題は違う：各モデルが自分で課題を書く）。機械的チェック（スクラッチのスクリプト、`fpc -gh` と `HEAPTRC=log=`。Qwen のプログラムでは heaptrc が端末に何も出さず、ログファイルなら取れる）：警告なし、期待出力のリテラル直書きなし、リークは 1 件（devstral 00001、2 ブロック）。読んだ結果：
+- Qwen が良い 3 件：00001（devstral：リストを解放しない、`Round(x*100)` を Integer の合計に入れて平均、未使用の `Generics.Collections`）、00005（devstral は各文字列の 1〜4 文字目しか見ず、`'my'` の範囲外を読む。「ジェネリック」関数がジェネリックでない。verifier を偶然通っている）、00020（devstral：`yyyy-MM-dd` ではなく既定書式の `TryStrToDate`、使われない `DecodeDate`、常に True の Boolean）。
+- devstral が良い 1 件：00015（Qwen：同じ分岐の 3 重コピー、仮の GUID、`INVALID` を状態にしている）。
+- 一長一短 1 件：00008（Qwen は例外のコンストラクタを `class function Create` で隠す。devstral は入金額が正でないときに `EInsufficientFunds` を投げる）。同等 1 件：00014。
+結論：objfpc では devstral は歩留まりでも品質でも Qwen より良くない。devstral で objfpc を作り直す価値は無い。verifier に heaptrc のリーク検査を入れれば安い品質フィルタになる（未実施）。
+
 ## ローカルセッション16 の終わり（2026-12-09）：現状 — ここから再開
 
 ローカルセッション16 は 2026-11-25 から 12-09 まで（M3、M4、M5、T23）続き、長くなったのでここで閉じる。

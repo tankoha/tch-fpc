@@ -12,6 +12,7 @@
 - `(setsid nohup work/v12/run.sh ...)` で起動。`run.sh` の PID は `work/v12/run/pid.txt`、試行と終了コードは `exit.txt`、進捗は `out/train-log.tsv`、VRAM は `vram.txt`。
 - 学習のため `qwen-pascal-lora.service` を止めた。再び起動するまで Hermes のサブエージェントは使えない（学習の後、`ollama ps` が空になってから起動し、`listening` の行を確かめる）。
 - `work/gpulog.sh` も同時に動かしている（PID は `work/gpulog.pid`）。
+- `work/gpuwatch.sh`（新規。`work/` の他のファイルと同じく git の対象外）は `gpulog.tsv` を追い、どれかのカードの junction が `JMAX`（既定 100 ℃）以上、または CPU の Tctl が `CMAX`（既定 95 ℃）以上になったら `ALERT` の行を 1 行出す。同じカードや CPU については `QUIET` 秒（既定 600）に 1 回まで。`gpulog.tsv` が 60 秒伸びなければ 1 回だけ出す。デスクトップ通知はしない（このホストには通知デーモンが無い）。利用者の希望で通知は Claude のセッションに届ける：セッションが Monitor ツールで動かし、30 分ごとに張り直すので、見張るのはそのセッションが開いている間だけ。これまでの値（02:29〜05:04）：junction は最大 83 / 90 ℃（card0 / card1、限界 110）、card1 は計算中に電力上限の 215 W に張り付く、CPU の Tctl は最大 94 ℃。
 - 最初の更新は 1 回 40〜70 秒（M4 の平均は検証込みで 1 更新 81 秒）。終了見込みは約 50 時間後、2026-12-13 の早朝。
 
 学習が終わったら：

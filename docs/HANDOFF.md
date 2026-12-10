@@ -28,6 +28,17 @@ resumes.
   is unavailable until it is started again (after the run, once
   `ollama ps` is empty; check its `listening` line).
 - `work/gpulog.sh` runs alongside (PID in `work/gpulog.pid`).
+- `work/gpuwatch.sh` (new, git-ignored like the rest of `work/`) follows
+  `gpulog.tsv` and prints one `ALERT` line when a card's junction reaches
+  `JMAX` (default 100 °C) or the CPU's Tctl reaches `CMAX` (default
+  95 °C), at most once per card or CPU every `QUIET` s (default 600), and
+  once if `gpulog.tsv` stops growing for 60 s. No desktop notifications
+  (no notification daemon on this host): the user asked for the alerts in
+  the Claude session, which runs it under its Monitor tool and re-arms it
+  every 30 min, so it watches only while that session is open. Readings
+  so far (02:29–05:04): junction at most 83 / 90 °C (card0 / card1,
+  limit 110), card1 at its 215 W cap while computing, CPU Tctl up to
+  94 °C.
 - First updates: 40–70 s each (M4's average was 81 s per update with
   validation). Expected end: about 50 h, early 2026-12-13.
 

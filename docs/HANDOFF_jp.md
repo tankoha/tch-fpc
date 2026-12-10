@@ -5,6 +5,20 @@
 再開するときは最初にこれを読んでください。決定事項と理由は [DESIGN_jp.md](DESIGN_jp.md) にあります。
 知識パッケージとファインチューニングの作業の状況は [progress_jp.md](progress_jp.md) で一目で見られます。
 
+## ローカルセッション18（2026-12-11）：データセット v1.2 での学習を開始
+
+**27B をデータセット v1.2 で学習中（利用者の依頼）。2026-12-11 02:29 JST に開始。** ハーネス担当の作業で、エージェントは使っていない。設定は M4 と同じ：`work/v12/env.sh` と `work/v12/run.sh` は `work/m4/` のものをコピーし、実行ディレクトリを `work/v12/run`、データを `data/dataset-v1/` から `data/dataset-v1.2/`（train 4 800、valid 255）に変えただけ。バイナリは M4 の `work/bin/m4/qlora_train`。M4（`7aa43d4`）以降のソース変更は T23 と T24（`qlora_export`、`qlora_verify`）だけで、学習には関係しない。`ckpt-00002396` の続きではなく、ベースから新しいアダプタを学習する：rank 16、alpha 32、lr 1e-4、ウォームアップ 50、2 エポック、予算 2048、1 更新あたり 2 バッチ、bf16、HIP の順番 1,0 で split 40/24、`expandable_segments` は最初から、チェックポイントと検証は 250 更新ごと、自動再開は最大 3 回。
+
+- `(setsid nohup work/v12/run.sh ...)` で起動。`run.sh` の PID は `work/v12/run/pid.txt`、試行と終了コードは `exit.txt`、進捗は `out/train-log.tsv`、VRAM は `vram.txt`。
+- 学習のため `qwen-pascal-lora.service` を止めた。再び起動するまで Hermes のサブエージェントは使えない（学習の後、`ollama ps` が空になってから起動し、`listening` の行を確かめる）。
+- `work/gpulog.sh` も同時に動かしている（PID は `work/gpulog.pid`）。
+- 最初の更新は 1 回 40〜70 秒（M4 の平均は検証込みで 1 更新 81 秒）。終了見込みは約 50 時間後、2026-12-13 の早朝。
+
+学習が終わったら：
+1. 検証曲線を M4 と比べる（M4 は 2396 で最良 0.11556。検証セットは異なる：v1.2 の valid は v1 からリークするレコードを除き、新しいレコードを足したもの）。
+2. 最良チェックポイントで M5 と同じ評価（thinking オン、同じ設定、`work/eval/`）、Python の確認、生成された FPC プログラムのリーク率（`qlora_verify --leak-check`）を、`ckpt-00002396` と比べる。
+3. どのアダプタを使うかは利用者が決める。どちらにしても `qwen-pascal-lora` は起動し直す。
+
 ## ローカルセッション17（2026-12-10）：devstral の objfpc パイロット、Qwen との品質比較
 
 利用者の質問：objfpc をローカルの devstral-small-2（few-shot、修復ヒント付き）で作り直すとどれくらいかかるか。まだコミットしていない。

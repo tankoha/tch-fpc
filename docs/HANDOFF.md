@@ -6,6 +6,41 @@ Read this first when resuming. Decisions and rationale: [DESIGN.md](DESIGN.md).
 Status at a glance of the knowledge-package and fine-tuning work:
 [progress.md](progress.md).
 
+## Local session 18 (2026-12-11): training on data set v1.2 started
+
+**The 27B is training on data set v1.2 (user request), started 2026-12-11
+02:29 JST.** Harness owner's work, no agents. M4's settings unchanged:
+`work/v12/env.sh` and `work/v12/run.sh` are copies of `work/m4/`'s with
+the run directory `work/v12/run` and `data/dataset-v1.2/` (train 4 800,
+valid 255) in place of `data/dataset-v1/`. The binary is M4's
+`work/bin/m4/qlora_train`: the source changed since M4 (`7aa43d4`) only in
+T23 and T24 (`qlora_export`, `qlora_verify`), not in training. A new
+adapter from the base, not a continuation of `ckpt-00002396`: rank 16,
+alpha 32, lr 1e-4, warm-up 50, 2 epochs, budget 2048, 2 batches per
+update, bf16, split 40/24 in HIP order 1,0, `expandable_segments` from the
+start, checkpoint and validation every 250 updates, up to 3 automatic
+resumes.
+
+- Started with `(setsid nohup work/v12/run.sh ...)`; the PID of `run.sh`
+  is in `work/v12/run/pid.txt`, tries and exit codes in `exit.txt`,
+  progress in `out/train-log.tsv`, VRAM in `vram.txt`.
+- `qwen-pascal-lora.service` was stopped for the run: Hermes's sub-agent
+  is unavailable until it is started again (after the run, once
+  `ollama ps` is empty; check its `listening` line).
+- `work/gpulog.sh` runs alongside (PID in `work/gpulog.pid`).
+- First updates: 40–70 s each (M4's average was 81 s per update with
+  validation). Expected end: about 50 h, early 2026-12-13.
+
+Next, when the run ends:
+1. Compare the validation curve with M4's (best 0.11556 at 2396; the
+   validation sets differ: v1.2's valid is v1's without the leaking
+   records plus the new ones).
+2. M5's evaluation on the best checkpoint (thinking on, same settings,
+   `work/eval/`), the Python check, and the leak rate of the generated
+   FPC programs with `qlora_verify --leak-check`, against `ckpt-00002396`.
+3. Which adapter to serve is the user's decision; restart
+   `qwen-pascal-lora` in any case.
+
 ## Local session 17 (2026-12-10): devstral objfpc pilot, quality against Qwen
 
 Question of the user: how long would it take to remake objfpc with the

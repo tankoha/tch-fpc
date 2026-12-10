@@ -4681,6 +4681,8 @@ Qwen3.8 27B（128k、Ollama、思考なし）で生成する。上の図と段�
 
 **データセット v1.1（ローカルセッション 17、2026-12-10、利用者の決定）。** データセット v1（`data/dataset-v1`、5 419 件）を T24 のフィルタに `--leak-check` 付きでかけた。Oxygene 以外の 4 319 件のうち 444 件がリーク（objfpc 67、fpc-delphi 96、delphi 96、Unleashed 185）、5 件は heaptrc の下でだけ失敗（不正なポインタ操作 2、解放済みメモリの読み出し 2、終了コード 1 が 1）。いずれも繰り返し実行で安定。機能別の最高は Unleashed の `class`（56 %）と `match`（46 %）、objfpc の `fgl`（31 %）。読んだサンプルは本物のリーク（`Free` が一つもない）。v1.1（`data/dataset-v1.1`）は v1 からこの 449 件を除いたもの：4 970 件（train 4 723、valid 247）。v1 の分割をそのまま保つ（valid は v1 の valid の部分集合）。除いた id と判定は `excluded.tsv`。v1 は変えない：M4 はこれで学習した。Hugging Face で v1 と同じリポジトリに公開（利用者、2026-12-10）：`datasets/Tankoha/pascal-dialects-sft-v1` の既定の config が v1.1（`data/v1.1/`）、v1 は config `v1`（`data/v1/`）と git タグ `v1`。
 
+**データセット v1.2（ローカルセッション 17、2026-12-11、利用者の依頼）。** v1.1 に、リーク検査で減った `unleashed.class` と `unleashed.match` を補う Unleashed のレコード 85 件（fix 以外 71、fix 14）を足したもの。ローカルの Qwen、Unleashed の修復ヒント、T24 のフィルタ（`--leak-check`）で生成。few-shot は v1 の match 用 few-shot のリークする例（unleashed-00221）を、リークしない生成レコード 2 件に差し替えたもの。例はすべてリーク検査を通る（Claude は例を書き換えていない）。class・match を指定した 90 ジョブ（パイロット 20、本番 70）で fix 以外 71 件が accepted。リークの修復は効いた（15 ジョブでリークを指摘し、12 件が次の回答で直った）。fix は v1 と同じく削る（Unleashed の fix を 15 % に：新しい 35 件のうち 14 件、MD5("v1fix:"id) の順）。新しいレコードは v1 の入力と一緒に `qlora_dataset` にかけた（同じバイナリ・評価ファイル・leak dir・seed、トークナイザの参照は追加分を足した）：85 件すべて受け入れ、旧レコードは v1 とちょうど同じ。v1.2（`data/dataset-v1.2`）：5 055 件（train 4 800、valid 255）。v1.1 のレコードと分割は変えず、新しいレコードはその実行の分割。Unleashed の fix 以外で `class` 50 → 111、`match` 49 → 91（v1 は 104 と 85）。
+
 **T22 での形（ローカルセッション 15、2026-11-25。
 `samples/qwen-lora/tasks/T22-facts.md`）。** フィルタの表の Oxygene の行を
 `DialectVerify`（T06）に入れた：ソースを `Program.pas` として .NET Core（Echoes）の

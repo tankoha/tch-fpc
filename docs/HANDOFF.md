@@ -90,6 +90,35 @@ the scripts (`extract-v1.bb`, `one.sh`, `make-v11.bb`, results) are in
 first run on an older build of v1 in `work/dataset-v1/out`, not used).
 DESIGN 8.16.
 
+**Unleashed class/match refill (2026-12-10/11, user request; not yet in a
+data set).** v1.1 lost 54 non-fix `unleashed.class` and 36
+`unleashed.match` records to the leak check. One of the four examples in
+the match few-shot (`work/gen/pilot-unl-match/fewshot.jsonl`),
+unleashed-00221, itself leaks (a `TMatrix3` never freed); 32 of the 79
+records of the earlier match runs leaked. New few-shot: the same file with
+unleashed-00221 swapped for unleashed-03084 and unleashed-03017 (both
+leak-free generator records, written with `gen.bb fewshot`; no example is
+edited by Claude); the 9 examples of `data-spec/fewshot.jsonl` all pass
+the leak check. Local Qwen, Unleashed repair hints, the T24 verifier with
+`--leak-check`, 2 workers, jobs written by hand (`jobs.edn`, features
+forced). Pilot `work/gen/pilot-unl-cm` (20 jobs, 24 min): 15 accepted,
+3.6 calls each. Full run `work/gen/v1-unl-cm` (70 jobs, ids
+unleashed-04021..04090, 76 min): 56 accepted, 3.4 calls each, 47 s a
+call. Together 71 accepted non-fix records (61 ask for class, 60 use one;
+45 ask for match, 42 use it) and 35 fix records. A leak was reported in
+12 of the 70 jobs, and 10 of them were fixed by the next reply; 2 ended
+as leaks. **Data set v1.2 built (2026-12-11, user request):** v1.1 plus
+85 of them (all 71 non-fix, 14 fix to keep Unleashed fix at 15 %), checked
+by `qlora_dataset` with v1's input (`work/dataset-v1.2/`: `prep.bb`,
+`run.sh`, `make-v12.bb`; tokenizer reference extended with `make-ref.bb`
+on the CPU llama-server): all accepted, old records exactly v1's; leak
+check rerun on the 85: all accepted. 5 055 records (train 4 800, valid
+255), v1.1's splits unchanged; card in `data/dataset-v1.2`. Not trained
+on, not on Hugging Face. DESIGN 8.16.
+**Restarting `qwen-pascal-lora` right after an Ollama run fails** while
+Ollama still holds the model (about 5 min): wait until `ollama ps` is
+empty, then start the service and check its `listening` line.
+
 ## End of local session 16 (2026-12-09): where things stand — resume here
 
 Local session 16 ran from 2026-11-25 to 12-09 (M3, M4, M5 and T23) and is

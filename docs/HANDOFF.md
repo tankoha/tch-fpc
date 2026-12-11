@@ -41,6 +41,35 @@ resumes.
   94 °C.
 - First updates: 40–70 s each (M4's average was 81 s per update with
   validation). Expected end: about 50 h, early 2026-12-13.
+- Validation loss so far (v1.2's valid, M4's on v1's valid in brackets):
+  250 0.1330 (0.1319), 500 0.1253 (0.1253), 750 0.1227 (0.1220), 1000
+  0.1196 (0.1197).
+
+**Leak rate of M5's evaluation answers (2026-12-12, user request).** For
+the adapter card on Hugging Face. `work/leak-eval/leak.bb` takes every
+answer M5's `qlora_eval` passed in the FPC dialects (objfpc, fpc-delphi,
+unleashed, delphi; 509 answers of `work/eval/before.jsonl` and
+`work/m5/eval/after.jsonl`), the first fenced block as
+`EvalReport.FirstBlock` does, and runs the T24 verifier with
+`--leak-check`, 2 at a time on the CPU (results in `out.tsv`; a deliberate
+leak was checked first and reported as `leak 2`). 12 leak, the rest are
+accepted:
+
+| | On, base | On, 2396 | Off, base | Off, 2396 |
+|---|---|---|---|---|
+| Unleashed | 1/22 | 5/46 | 0/16 | 3/41 |
+| fpc-delphi | 1/35 | 1/37 | 1/20 | 0/34 |
+| objfpc, delphi | 0/61 | 0/80 | 0/47 | 0/70 |
+| total | 2/118 | 6/163 | 1/83 | 3/145 |
+
+The leaking Unleashed answers (w11, w17, w27, w20) create class instances
+and never free them. **Adapter card updated** in the clone
+`work/hf/qwen3.8-27b-pascal-lora` (commit `27368b8`, not pushed: the push
+is the user's): a "Memory leaks" section with the training data's leak
+counts per dialect (v1: Unleashed 185/1 141, Delphi 96/1 055, fpc-delphi
+96/1 060, objfpc 67/1 063) and the table above, a Limitations line, and the
+Training line now names config `v1`. Run the same script on the v1.2
+adapter's answers to compare.
 
 Next, when the run ends:
 1. Compare the validation curve with M4's (best 0.11556 at 2396; the

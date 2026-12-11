@@ -25,7 +25,7 @@
 | objfpc、delphi | 0/61 | 0/80 | 0/47 | 0/70 |
 | 合計 | 2/118 | 6/163 | 1/83 | 3/145 |
 
-リークした Unleashed の回答（w11、w17、w27、w20）は、クラスのインスタンスを作って解放しない。**アダプタのカードを更新**した。clone `work/hf/qwen3.8-27b-pascal-lora` でコミット `27368b8`。push は利用者がするのでまだ。「Memory leaks」の節に学習データの方言ごとのリーク件数（v1：Unleashed 185/1 141、Delphi 96/1 055、fpc-delphi 96/1 060、objfpc 67/1 063）と上の表を載せ、Limitations に 1 行足し、Training の行に config `v1` と明記した。v1.2 のアダプタの回答にも同じスクリプトをかけて比べる。
+リークした Unleashed の回答（w11、w17、w27、w20）は、クラスのインスタンスを作って解放しない。**アダプタのカードを更新**した。clone `work/hf/qwen3.8-27b-pascal-lora` でコミット `27368b8`、**利用者が Hugging Face に push した（2026-12-12）**。「Memory leaks」の節に学習データの方言ごとのリーク件数（v1：Unleashed 185/1 141、Delphi 96/1 055、fpc-delphi 96/1 060、objfpc 67/1 063）と上の表を載せ、Limitations に 1 行足し、Training の行に config `v1` と明記した。v1.2 のアダプタの回答にも同じスクリプトをかけて比べる。
 
 学習が終わったら：
 1. 検証曲線を M4 と比べる（M4 は 2396 で最良 0.11556。検証セットは異なる：v1.2 の valid は v1 からリークするレコードを除き、新しいレコードを足したもの）。

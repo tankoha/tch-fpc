@@ -64,8 +64,8 @@ accepted:
 
 The leaking Unleashed answers (w11, w17, w27, w20) create class instances
 and never free them. **Adapter card updated** in the clone
-`work/hf/qwen3.8-27b-pascal-lora` (commit `27368b8`, not pushed: the push
-is the user's): a "Memory leaks" section with the training data's leak
+`work/hf/qwen3.8-27b-pascal-lora` (commit `27368b8`, **pushed to Hugging Face by the user
+2026-12-12**): a "Memory leaks" section with the training data's leak
 counts per dialect (v1: Unleashed 185/1 141, Delphi 96/1 055, fpc-delphi
 96/1 060, objfpc 67/1 063) and the table above, a Limitations line, and the
 Training line now names config `v1`. Run the same script on the v1.2

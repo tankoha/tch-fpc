@@ -27,6 +27,12 @@
 
 リークした Unleashed の回答（w11、w17、w27、w20）は、クラスのインスタンスを作って解放しない。**アダプタのカードを更新**した。clone `work/hf/qwen3.8-27b-pascal-lora` でコミット `27368b8`、**利用者が Hugging Face に push した（2026-12-12）**。「Memory leaks」の節に学習データの方言ごとのリーク件数（v1：Unleashed 185/1 141、Delphi 96/1 055、fpc-delphi 96/1 060、objfpc 67/1 063）と上の表を載せ、Limitations に 1 行足し、Training の行に config `v1` と明記した。v1.2 のアダプタの回答にも同じスクリプトをかけて比べる。
 
+**学習が終わったらすぐ Hugging Face に上げる（利用者の依頼、2026-12-12）。** 利用者の決定：v1.2 のアダプタは同じリポジトリ `Tankoha/qwen3.8-27b-pascal-lora` に `qwen-pascal-2396.lora.gguf`（残す）と並べて置き、評価の前に上げる。カードには「まだ評価していない」と書く。`work/v12/`（git の対象外）に用意したもの：
+- 学習は全部で 2 208 更新（1 エポック目は 1104 で終わった）。検証込みで 1 更新 72 秒なので、2026-12-12 23:00 ごろに終わる見込み。検証損失は 1250 が 0.1183（M4 は 0.1182）、1500 が 0.1182（0.1181）、1750 が 0.1166（0.1168）。
+- `finish.sh`：`run/exit.txt` に `exit 0` があることを確かめ、最良のチェックポイント（`run/train.out` の `best`）を `work/bin/T23x/qlora_export` で CPU を使って `lora/qwen-pascal-v12-<N>.lora.gguf` と `.sha256` に書き出す（ckpt 1750 で試した：11 秒、158 363 872 バイト。書き出しはベースのテンソル一覧しか読まないので、学習中でも安全）。続いてサービスと同じ 128k の `llama-server` を立て、M4 の参照プロンプト 27 個を `m5/lora/ask.bb` で聞いて `m5/lora/cmp.bb` でベースおよび 2396 と比べ、`smoke.bb` で評価課題 4 問（objfpc-w01、fpcdelphi-w01、unleashed-w17、unleashed-w27。thinking オフ、greedy）を T24 の verifier（`--leak-check`）に通す。出力は `lora/`、ログは `lora-finish.log`。
+- Claude のセッションでバックグラウンドの待ち受けを動かしていて、`run.sh` が終わると `finish.sh` を流す。
+- カード：clone の `README.md` は編集済みで、未コミット。ファイルの表を 2 行にし、新しいファイルは未評価と明記（表はすべて 2396 の値）、使い方と `v1.2` の学習の行を足した。仮の印は `@N@`、`@N8@`、`@SIZE@`、`@SHA@`、`@DATE@`、`@VALID@`。`fill-card.sh` が GGUF を clone にコピーして印を埋める。そのあと clone でコミットし、push は利用者がする（LFS、約 158 MB）。動作確認の後に `qwen-pascal-lora`（2396 のまま）を起動し直す。
+
 学習が終わったら：
 1. 検証曲線を M4 と比べる（M4 は 2396 で最良 0.11556。検証セットは異なる：v1.2 の valid は v1 からリークするレコードを除き、新しいレコードを足したもの）。
 2. 最良チェックポイントで M5 と同じ評価（thinking オン、同じ設定、`work/eval/`）、Python の確認、生成された FPC プログラムのリーク率（`qlora_verify --leak-check`）を、`ckpt-00002396` と比べる。

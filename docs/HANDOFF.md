@@ -71,6 +71,34 @@ counts per dialect (v1: Unleashed 185/1 141, Delphi 96/1 055, fpc-delphi
 Training line now names config `v1`. Run the same script on the v1.2
 adapter's answers to compare.
 
+**Upload to Hugging Face right after the run (user request, 2026-12-12).**
+User decisions: the v1.2 adapter goes into the same repository
+`Tankoha/qwen3.8-27b-pascal-lora` next to `qwen-pascal-2396.lora.gguf`
+(kept), and is uploaded before its evaluation, marked "not evaluated yet"
+on the card. Prepared in `work/v12/` (git-ignored):
+- The run has 2 208 updates (epoch 1 ended at 1104); at 72 s per update
+  with validation it ends about 2026-12-12 23:00. Validation 1250 0.1183
+  (M4 0.1182), 1500 0.1182 (0.1181), 1750 0.1166 (0.1168).
+- `finish.sh`: needs `exit 0` in `run/exit.txt`; exports the best
+  checkpoint (`best` in `run/train.out`) with `work/bin/T23x/qlora_export`
+  on the CPU to `lora/qwen-pascal-v12-<N>.lora.gguf` plus `.sha256` (tried
+  on ckpt 1750: 11 s, 158 363 872 bytes; the exporter reads only the
+  base's tensor directory, so it is safe during training); then
+  `llama-server` at 128k like the service, `m5/lora/ask.bb` on M4's 27
+  reference prompts compared by `m5/lora/cmp.bb` with the base and 2396,
+  and `smoke.bb` on four evaluation tasks (objfpc-w01, fpcdelphi-w01,
+  unleashed-w17, unleashed-w27; thinking off, greedy) through the T24
+  verifier with `--leak-check`. Output in `lora/`, log `lora-finish.log`.
+- A background wait in the Claude session runs `finish.sh` when `run.sh`
+  exits.
+- Card: the clone's `README.md` is edited, not committed: a two-row file
+  table, the new file marked not evaluated (all tables are 2396's), a usage
+  line and the `v1.2` training line, with marks `@N@`, `@N8@`, `@SIZE@`,
+  `@SHA@`, `@DATE@`, `@VALID@`. `fill-card.sh` copies the GGUF into the
+  clone and fills the marks. Then commit in the clone; the push is the
+  user's (LFS, about 158 MB). Restart `qwen-pascal-lora` (still 2396)
+  after the smoke test.
+
 Next, when the run ends:
 1. Compare the validation curve with M4's (best 0.11556 at 2396; the
    validation sets differ: v1.2's valid is v1's without the leaking

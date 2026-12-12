@@ -6,7 +6,11 @@ Read this first when resuming. Decisions and rationale: [DESIGN.md](DESIGN.md).
 Status at a glance of the knowledge-package and fine-tuning work:
 [progress.md](progress.md).
 
-## Local session 18 (2026-12-11): training on data set v1.2 started
+## Local session 18 (2026-12-11/12): trained on data set v1.2, adapter published
+
+**Done 2026-12-12 22:43: `qwen-pascal-v12-2205.lora.gguf` is on Hugging
+Face, not evaluated yet** (details at the end of this section). The
+record of the run follows.
 
 **The 27B is training on data set v1.2 (user request), started 2026-12-11
 02:29 JST.** Harness owner's work, no agents. M4's settings unchanged:
@@ -99,15 +103,42 @@ on the card. Prepared in `work/v12/` (git-ignored):
   user's (LFS, about 158 MB). Restart `qwen-pascal-lora` (still 2396)
   after the smoke test.
 
-Next, when the run ends:
-1. Compare the validation curve with M4's (best 0.11556 at 2396; the
-   validation sets differ: v1.2's valid is v1's without the leaking
-   records plus the new ones).
-2. M5's evaluation on the best checkpoint (thinking on, same settings,
-   `work/eval/`), the Python check, and the leak rate of the generated
-   FPC programs with `qlora_verify --leak-check`, against `ckpt-00002396`.
-3. Which adapter to serve is the user's decision; restart
-   `qwen-pascal-lora` in any case.
+**The run ended 2026-12-12 22:43, exit 0** (one try, no restart, no
+temperature alert): 2 205 updates (not 2 208: the last partial batch),
+best and last `ckpt-00002205`, validation 0.11580 on v1.2's valid (2000
+0.1159; M4 0.11556 on v1's valid, the sets differ). Checkpoints 1750, 2000
+and 2205 are on disk in `work/v12/run/out/ckpt/`.
+
+`finish.sh` (22:43–22:45, log `work/v12/lora-finish.log`):
+- `work/v12/lora/qwen-pascal-v12-2205.lora.gguf`, 158 363 872 bytes,
+  sha256 `2fd5640bd9c6b3ff475f738fb87a5cd9a939e02ef2c31cbc8aba7060926e42c6`.
+- Next-token log-probs on M4's 27 reference prompts, mean |Δ| over the
+  top 10: against the base 1.170 (2396 against the base: 1.196), against
+  2396 0.388. The adapter is active and about as far from the base as 2396.
+- Smoke, thinking off, greedy, leak check on: fpcdelphi-w01 and
+  unleashed-w17 accepted (2396 leaked in 3 of 4 answers to w17 in M5);
+  objfpc-w01 wrong output (one leading blank), unleashed-w27 compile error
+  (`TList` without `Generics.Collections` in `uses`; 2396 failed it once of
+  two with thinking off). Small mistakes; four tasks decide nothing.
+
+**Published (user, 2026-12-12):** `fill-card.sh` copied the file into the
+clone and filled the card (2 205 updates written by hand: the card said
+2 208); commit `b8175e3` in `work/hf/qwen3.8-27b-pascal-lora`, pushed by
+the user. Checked: HF `main` is `b8175e3`, the file resolves to
+158 363 872 bytes with the same sha256. The card marks the new file "not
+evaluated yet"; all tables are 2396's. `qwen-pascal-lora.service` was
+started again with 2396 at 22:46 (listening on 8091). The temperature
+watch was stopped; `gpulog.sh` still runs.
+
+Next:
+1. M5's evaluation of `qwen-pascal-v12-2205` (thinking on and off, same
+   settings, `work/eval/`; the M5 route was a Q8_0 merge in Ollama at 80k,
+   the adapter in `llama-server` is the other choice: decide which, so the
+   numbers compare with 2396's), the Python check, and the leak rate with
+   `work/leak-eval/leak.bb` (pointed at the new answers), against
+   `ckpt-00002396`.
+2. Update the card with the numbers (push by the user).
+3. Which adapter to serve is the user's decision.
 
 ## Local session 17 (2026-12-10): devstral objfpc pilot, quality against Qwen
 

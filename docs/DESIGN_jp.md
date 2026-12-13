@@ -5001,3 +5001,83 @@ Mistral Large 3 と並べて記す。**rawpaco は不合格の門にする**（�
 指摘があれば判定 `lint` にして修復を依頼する。MEM-002、SEC-001/002、HALLUC-001 は報告だけ（`lint` に残す）。
 試行では今までどおり指摘をすべて読む。誤検知と分かった指摘は利用者に報告し、そのルールを門から外すかは
 利用者が決める。合格を判定するのは引き続き検証器である。
+
+### 8.21 データの作業を tch-fpc から分ける：`pascal-dialects-sft`（クラウドの設計セッション、2026-12-13）
+
+**理由。** データセットは tch-fpc のサンプル `samples/qwen-lora` の一部として始まった。2 つ目の生成器の
+系統（8.20）ができて、データの作業はそれ自体で動くようになった。道具は共通で、データは系統ごとに違う。
+利用者の提案：データの作業のためのリポジトリを 1 つ作り、道具は共通、データは系統ごとのディレクトリにする。
+この節はその分割計画で、利用者が **T26 の前に**確認する。T26 と T27 は新しいリポジトリで行う。
+
+**構成。**
+
+```
+pascal-dialects-sft/                 新しいリポジトリ、MIT OR Apache-2.0
+  README.md                          系統のディレクトリの意味（下記）
+  HANDOFF.md, progress.md (+ _jp)    ~/claude-work/pascal-dialects-sft-mistral/ を取り込む
+  gen/gen.bb                         共通のドライバ
+  data-spec/                         共通：README、spec.md、dialects.md、topics.md、
+                                     repair-hints.edn（gen.bb のコードから出す）
+  verify/                            共通：DialectVerify、qlora_verify（+ UT、ITa T22/T24/T25）
+  dataset/                           共通：DatasetFilter、DatasetCli、qlora_dataset（+ UT、ITa T19）
+  eval/                              共通：tasks.jsonl、refs/、ask.bb、EvalCli、EvalReport、
+                                     qlora_eval（+ UT、ITa T20）。学習データにはしない
+  .sdlc/, AGENTS.md                  移したユニットのゲート（UT、行 100 %、kcov）
+  data/
+    qwen/      family.edn、dataset-v1、-v1.1、-v1.2（公開したカードと manifest のまま）
+    mistral/   family.edn、pools/、jobs/、runs/（git の対象外）、dataset-v1/
+    <次>/      新しい系統はディレクトリを 1 つ足すだけ
+```
+
+**系統のディレクトリの意味**（README に 1 行）：*`data/<系統>/` のデータセットは、その `family.edn` が
+許すモデルの出力だけでできている*。名前は 1 つのモデルではなく系統を表す。`mistral/` には Mistral Large 3
+（プール）と devstral-small-2（レコード）が入る。`data/qwen/` は**過去のもので混在している**：Qwen の
+レコード 4 991 件、Mistral Large 3 のレコード 64 件、Mistral Large 3 の few-shot の例。その `family.edn` に
+そう書いて両方を許す。下の検査は新しい系統にだけ効く。
+
+**`family.edn`**：`:allow`（`generator.model` に当てる正規表現。例：`#"^mistral\."` と `#"^devstral"`）、
+既定の `GEN_MODEL`、プールのファイル、ヒントの上書きや追加、カード用のメモ。
+
+**系統の混入を `gen/gen.bb` で止める**（ディレクトリの分け方がそのまま保証になる）：
+- どのコマンドも系統を取り（`GEN_FAMILY=mistral` か、`data/<系統>/runs/` の下の `OUT`）、無ければ始めない。
+- 生成器のモデル、few-shot のファイル、プールが系統の外なら始めない：`data/<系統>/` の下にないパス、
+  または系統が許さない `generator.model` を持つ例が 1 件でもあるとき。
+- 新しいコマンド `check-family DIR`：生のレコード、その `generator.fewshot`、プールを走査し、系統が許さない
+  モデルを探す。データセットを組む手順は最初にこれを実行し、1 件でもあれば止まる。
+- `data-spec/fewshot.jsonl`（11 件、すべて Mistral Large 3）は `data/mistral/pools/fewshot-spec-v4.jsonl` に
+  移す。共通の例のファイルはなくなる。
+
+**トークナイザの照合。** `qlora_dataset` の任意の照合（`QwenTokenizer` と `llama-server`、`--model`、
+`--ref-tokens`）は、データではなく Qwen を学習することに属する。共通の組み立てからは外し（`GgufFile` と
+`QwenTokenizer` は tch-fpc に残る）、tch-fpc では学習の前の手順にする（`qlora_tokenize` の CLI か、小さな
+新しい CLI）。データセットのカードには「トークナイザの照合：学習側で行う」と書く。コードと UT が変わるので、
+独立したタスクにする（T28）。
+
+**tch-fpc に残るもの。** 学習のサンプル：`Lora`、`Qwen*`、`Gguf*`、`Train*`、`Checkpoint`、`Recompute`、
+`DeltaRule`、`PackedLinear`、プログラム `qlora_train`、`qlora_merge`、`qlora_export`、`qlora_logprobs`、
+`qlora_inspect`、`qlora_tokenize`、`tasks/`、`work/`（M4、M5、v12）。データセットはパスか Hugging Face から
+読む。`samples/qwen-lora/README` から新しいリポジトリを指す。
+
+**履歴。** 新しいリポジトリとして始め、最初のコミットに写し元の tch-fpc のコミットを書く。移したファイルの
+履歴は tch-fpc にすべて残る（`git filter-repo` は Python で、得るものも小さいので使わない）。
+
+**手順。**
+- S1：リポジトリを作り、共通の部分、ライセンスのファイル、`.sdlc` と `AGENTS.md` を写してビルドする。
+- S2：移した UT が行 100 % で通ること。移した ITa が tch-fpc と同じ結果になること：検証器は T22、T24、T25、
+  組み立ては T19、評価は T20。確かめ方は、M5 の回答が M5 と同じ判定になること、v1.2 を入力から組み直して
+  同じレコードになること。
+- S3：データを移す（新しいリポジトリの中で `git mv`。約 60 MB）。Hugging Face の
+  `datasets/Tankoha/pascal-dialects-sft-v1` は変えない。
+- S4：`gen/gen.bb` に系統の層（`family.edn`、検査、`check-family`、ヒントを `repair-hints.edn` へ）と、
+  そのテスト（T29）。
+- S5：tch-fpc から移したファイルを消す。`docs/` に案内を置き、`qlora_verify` や `qlora_eval` を呼ぶ学習側の
+  台本は新しいリポジトリのバイナリを使う。T28（トークナイザの照合）はこの手順で行う。
+- その後、新しいリポジトリで T26 と T27。
+
+**利用者への質問。**
+1. GitHub の名前と公開範囲（`tankoha/pascal-dialects-sft`、tch-fpc と同じく public か）。
+2. `~/claude-work/pascal-dialects-sft-mistral/` を新しいリポジトリに取り込むか（提案：取り込む。ルートの
+   `HANDOFF.md`/`progress.md` にし、古いディレクトリは消す）。
+3. `eval/` も移すか（提案：移す。方言についてどのモデルでも測れ、必要なのは検証器だけ。データの組み立ても
+   リーク検査に使う）。
+4. トークナイザの照合を学習側に移すこと（T28）を提案どおりにするか。

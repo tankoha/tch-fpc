@@ -13,7 +13,12 @@ Mistral Large 3 seed pool, Unleashed first, rawpaco) keeps its own handoff
 and progress, separate from this file (user, 2026-12-13):
 `~/claude-work/pascal-dialects-sft-mistral/HANDOFF.md` and `progress.md`
 (Japanese `_jp`). Design and rationale stay here in DESIGN 8.20. The
-implementation tasks T26 and T27 change `samples/qwen-lora/gen/gen.bb`.
+implementation tasks T26 and T27 change `gen/gen.bb`.
+
+**Split plan (DESIGN 8.21, user proposal 2026-12-13):** the data work moves to its
+own repository `pascal-dialects-sft` (shared `gen/`, `data-spec/`, `verify/`,
+`dataset/`, `eval/`; one `data/<family>/` per generator family, mixing stopped
+by `gen.bb`). The user reviews 8.21 before T26; four questions there.
 
 ## Local session 19 (2026-12-13): v1.2 adapter evaluated, now served
 

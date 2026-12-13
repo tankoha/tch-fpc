@@ -5084,4 +5084,6 @@ pascal-dialects-sft/                 新しいリポジトリ、MIT OR Apache-2.
 
 **決定（利用者、2026-12-13）。** 質問 1：リポジトリは提案どおり `tankoha/pascal-dialects-sft`、**public**。
 作るのは利用者（このセッションの GitHub の権限ではリポジトリを作れない）。S1 は空のリポジトリから始める。
-質問 2〜4 は未回答。
+質問 2〜4 も提案どおり（利用者、2026-12-13）：`~/claude-work/pascal-dialects-sft-mistral/` は新しいリポジトリの
+ルートの `HANDOFF.md`/`progress.md`（と `_jp`）として取り込み、古いディレクトリは消す。`eval/` は移す。
+トークナイザの照合は tch-fpc の学習側に移す（T28）。8.21 はすべて決まった。

@@ -5770,3 +5770,8 @@ files (no `git filter-repo`: it is Python, and the gain is small).
    dialects and needs only the verifier; the data builder also needs it
    for the leak check).
 4. The tokenizer check on the training side (T28) as proposed.
+
+**Decision (user, 2026-12-13).** Question 1: the repository is
+`tankoha/pascal-dialects-sft`, **public**, as proposed. It is created by the
+user (this session's GitHub access cannot create repositories); S1 starts
+from an empty repository. Questions 2–4 are still open.

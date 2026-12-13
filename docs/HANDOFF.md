@@ -18,7 +18,8 @@ implementation tasks T26 and T27 change `gen/gen.bb`.
 **Split plan (DESIGN 8.21, user proposal 2026-12-13):** the data work moves to its
 own repository `pascal-dialects-sft` (shared `gen/`, `data-spec/`, `verify/`,
 `dataset/`, `eval/`; one `data/<family>/` per generator family, mixing stopped
-by `gen.bb`). The user reviews 8.21 before T26; four questions there.
+by `gen.bb`). The user reviews 8.21 before T26. Decided: `tankoha/pascal-dialects-sft`, public,
+created by the user; questions 2–4 of 8.21 open.
 
 ## Local session 19 (2026-12-13): v1.2 adapter evaluated, now served
 

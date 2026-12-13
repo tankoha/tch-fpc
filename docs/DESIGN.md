@@ -5655,6 +5655,15 @@ section 8: retrieval, `lint`).
 as they are. The stage-0 budget (about $5–9) is approved. The work's
 handoff and progress live outside this repository, in
 `~/claude-work/pascal-dialects-sft-mistral/` (`HANDOFF.md`, `progress.md`,
-`_jp`); this section stays the design. Open: the devstral-small-2 licence,
-rawpaco as a rejection gate after the pilot, the order of the other
+`_jp`); this section stays the design. Open: the order of the other
 dialects and a training target.
+
+**Decisions (user, 2026-12-13, later).** devstral-small-2 is Apache-2.0
+(checked by the user); the card says so next to Mistral Large 3.
+**rawpaco is a rejection gate**, replacing "report only until the pilot"
+above: from stage 0 on, `GEN_RAWPACO_REJECT=1`; a hit of MEM-001, MEM-003,
+MEM-004, MEM-005 or DEFENSE-001 on an accepted record gives the outcome
+`lint` and a repair request; MEM-002, SEC-001/002 and HALLUC-001 stay
+report-only (in `lint`). The pilot still reads every hit: a hit that turns
+out false is reported to the user, who decides whether that rule leaves
+the gate. The verifier stays the judge of a pass.

@@ -133,9 +133,9 @@ Next:
    seed 2): an object replaced in a loop (needs data flow) and a gap in the
    grammar (rawpaco `HANDOFF.md`, #2 and #4). Card: clone commit `1057cad`
    on top of `bfb37aa` (the 5/16 version): the paragraph lists the four
-   rules, a table by model, the dialect split and the two misses. **Not
-   pushed — the push and the wording are the user's** (the clone is 2
-   commits ahead of HF).
+   rules, a table by model, the dialect split and the two misses.
+   **Pushed to Hugging Face by the user 2026-12-14** (HF `main` is
+   `1057cad`).
 
 ## Local session 18 (2026-12-11/12): trained on data set v1.2, adapter published
 

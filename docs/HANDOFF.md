@@ -6,6 +6,15 @@ Read this first when resuming. Decisions and rationale: [DESIGN.md](DESIGN.md).
 Status at a glance of the knowledge-package and fine-tuning work:
 [progress.md](progress.md).
 
+## Cloud design session (2026-12-13): a data set without Qwen output — moved
+
+The work on `pascal-dialects-sft-mistral-v1` (records by devstral-small-2,
+Mistral Large 3 seed pool, Unleashed first, rawpaco) keeps its own handoff
+and progress, separate from this file (user, 2026-12-13):
+`~/claude-work/pascal-dialects-sft-mistral/HANDOFF.md` and `progress.md`
+(Japanese `_jp`). Design and rationale stay here in DESIGN 8.20. The
+implementation tasks T26 and T27 change `samples/qwen-lora/gen/gen.bb`.
+
 ## Local session 19 (2026-12-13): v1.2 adapter evaluated, now served
 
 **`qwen-pascal-v12-2205` is evaluated, and the user switched

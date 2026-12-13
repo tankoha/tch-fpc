@@ -5510,3 +5510,160 @@ reloaded.
 General stop rule, unchanged from the gate: when a criterion above says
 stop, the work stops and the question goes to HANDOFF; nobody lowers a
 threshold to get past it.
+
+### 8.20 A data set without Qwen output: `pascal-dialects-sft-mistral-v1` (cloud design session, 2026-12-13)
+
+**Why.** Data set v1–v1.2 is 99 % Qwen3.8 27B output (v1.2's manifest:
+4 991 records by `qwen3.8-27b-128k`, 64 by Mistral Large 3). The user
+reports that some people cannot use Qwen-derived material for security
+reasons. The new data set is the same specification with every record
+written by Mistral models, built dialect by dialect, **Unleashed first**
+(the user's choice: it adds variety). Name on Hugging Face:
+`datasets/Tankoha/pascal-dialects-sft-mistral-v1`. v1–v1.2 stay as they
+are.
+
+**What "without Qwen" covers.** Every text of a record — the job's prompt
+(the generator writes its own task), the answer, the broken source of a
+fix record — and every text shown to the generator as an example: the
+few-shot exchanges and the retrieval pool. Not covered, and said on the
+card: the specification and the repair hints (instructions, below), the
+verifier and the linter (programs), the evaluation tasks (never training
+data).
+
+**Roles.**
+
+| Who | Does | Never |
+|---|---|---|
+| devstral-small-2 (`devstral-small-2:24b-instruct-2512-q4_K_M`, local Ollama) | writes the records, through `gen/gen.bb` with `GEN_MODEL=ollama:...` (already supported). This is the "sub-agent" of the plan: a worker of the generator driver, so every record carries `generator.*` | — |
+| Mistral Large 3 (Bedrock) | writes the **seed pool**: accepted records that serve as the retrieval pool for devstral's few-shot, and are records of the data set themselves | — |
+| `qlora_verify --leak-check` (T25 build) | accepts or rejects: compile, run, exact output, heaptrc | — |
+| rawpaco | static second check (below) | certify a record on its own |
+| Claude (design and local sessions) | specification, driver and filter code, error statistics, repair hints as prose | write or edit a record, a prompt, a few-shot example or a pool entry (8.7 data rules, unchanged) |
+| harness owner | chooses the pool's coverage targets, reads rawpaco hits in the pilot | — |
+
+If "sub-agent" was meant as Hermes's `delegation` slot (now the Qwen
+adapter): records still go through `gen/gen.bb`, because only the driver
+records the generator, the few-shot ids and the verifier outcome. A
+Claude sub-agent may run the driver; it does not touch the records.
+
+**Licences (to be confirmed by the user, as C3 was).** Mistral Large 3:
+Apache-2.0 (user's answer, 8.8). devstral-small-2: Apache-2.0 *from memory,
+not checked in this session*; the larger Devstral 2 has a different
+licence, so the card names the exact model and its licence as the user
+confirms it.
+
+**Few-shot by retrieval (spec-v5).** Today every job of a dialect gets the
+same two or three static examples (`data-spec/fewshot.jsonl`; Unleashed has
+three, all Mistral Large 3). Instead:
+- Pool: accepted Unleashed records written by Mistral Large 3 with the leak
+  check on and **no rawpaco hit**. Coverage target: each of the eight
+  Unleashed features (`data-spec/dialects.md`) in at least 5 pool records,
+  each topic in at least 2, the task types write/extend/convert/unit
+  present; about 60–80 records. Today there are 4 (3 examples, 1 record of
+  v1.2), so the pool is generated first (stage 0).
+- Selection per job: the k = 2 pool records of the job's dialect with the
+  largest overlap of `features` (Jaccard), then same topic, ties broken by
+  MD5(job id ‖ record id) so a rerun picks the same; never a record from
+  the same job. Recorded in `generator.fewshot` as today.
+- Copying: pool records are in the data set, so `qlora_dataset`'s
+  near-duplicate check (5-gram Jaccard ≥ 0.5, non-fix against non-fix)
+  already catches an answer that copies its example. The pilot reports how
+  many it catches; many means k or the selection changes.
+- Driver: `GEN_FEWSHOT_POOL=<jsonl>` and `GEN_FEWSHOT_K` (default 2); the
+  static file stays the default.
+
+**Repair hints.** The four Unleashed hints in `gen/gen.bb` (2026-12-09:
+`generic`/`specialize`, `Exception` without `SysUtils`, an inline
+procedural type in a parameter list, `end` as a name) are prose with one
+construct each, checked against the Unleashed compiler, like dialects.md's
+"Common mistakes" — specification, not samples (8.7). They are kept. More
+hints may be added from the pilot's repeated errors by the same rule; the
+record keeps `generator.repair_hints`, and the card says the hints were
+written by the harness owner.
+
+**rawpaco as a second check.** heaptrc sees only the paths the program ran;
+rawpaco sees the source. Measured on the evaluation answers (rawpaco
+`7524a15`, built-in rules MEM-001/003/004/005): 14 of 16 heaptrc-confirmed
+leaks, all 9 Unleashed ones, and 0 hits on 786 accepted answers. Limits
+that matter for Unleashed: 67 % of the Unleashed evaluation answers contain
+a tree-sitter ERROR node (141 of 209), and `autofree`, `defer` and
+`for var ... in` are misread or land in ERROR, so rawpaco is silent on those
+scopes (rawpaco DESIGN 2.8, "per scope"). Hence:
+- Run after the verifier accepts, on the program's source:
+  `rawpaco --format=json --fail-on=warning`, rules MEM-001/002/003/004/005,
+  DEFENSE-001 (empty except), SEC-001/002, HALLUC-001.
+- Pilot (stage 1): report only. The harness owner reads every hit on an
+  accepted record. MEM-001/003/004/005 and DEFENSE-001 become a rejection
+  with a repair request (new outcome `lint`, detail = rule id and line, as
+  `leak` does) only if the pilot shows no false hit; otherwise they stay
+  report-only. MEM-002 (free outside `finally`) and the other rules stay
+  report-only.
+- Every record stores `lint`: the rawpaco commit, the rules, the hits (an
+  empty list for a clean record), so a later rawpaco can be compared.
+- A clean rawpaco run is never a pass by itself: no ERROR-free parse is
+  required, the compiler is the judge.
+
+**Stages for Unleashed.**
+0. Seed pool with Mistral Large 3: jobs planned to cover the target (above),
+   spec-v4 static few-shot, hints, leak check. Estimate: Large 3 accepted
+   24 % of Unleashed jobs without few-shot (spec-v3) — with few-shot and
+   hints probably more, not measured; about 4 calls per job at about
+   $0.0065 each (HANDOFF local session 16): 200–330 jobs, **about $5–9**.
+1. Pilot: the 20 Unleashed jobs of `pilot-devstral-hint` with the pool
+   (k = 2), against that run (9/20 accepted, static few-shot and hints).
+   Measured: accepted, calls per accepted record, near-duplicates of the
+   examples, rawpaco hits and their reading. Retrieval stays if it is not
+   worse than 9/20; otherwise static few-shot from the pool.
+2. Full run: the v1 quota for the dialect (900 non-fix records, the task
+   type and topic quotas of 8.16, fix records cut to 15 %). Estimate: the
+   objfpc pilot's 7.3 calls per record and 33 s of wall time per call with
+   two workers give **about 60–70 h**; `qwen-pascal-lora.service` is stopped
+   for the run (the user's step).
+3. `qlora_dataset` into `samples/qwen-lora/data/dataset-mistral-v1/`
+   (5 % per dialect × task type to `valid`). The near-duplicate checks
+   against the evaluation tasks and the skill examples stay; there is no
+   check against v1.2's records (the new set replaces them, it need not
+   differ from them). Published as config `unleashed`; the default config
+   `all` once every dialect is in.
+
+**Other dialects, later, in this order unless the user changes it:**
+Oxygene (HANDOFF already planned Mistral Large 3 for it, about $45),
+fpc-delphi, Delphi, objfpc. devstral was worse than Qwen on objfpc (9/20
+against 15/20, HANDOFF local session 17); with "no Qwen" the comparison is
+devstral against Large 3 per dialect, by cost per accepted record, after a
+20-job pilot each.
+
+**Card.** Generator per record and per dialect, the pool's generator,
+"no record, prompt or example written by Qwen or Claude", the hints and
+who wrote them, verifier and rawpaco versions, per-dialect counts, the
+licences as confirmed.
+
+**Training on this set** is not part of this design. The training sample
+is `qwen35`-only (8.10); a Mistral-family target would be a new
+architecture section. Open question for the user (HANDOFF).
+
+**Implementation tasks (local).** T26: retrieval few-shot in `gen/gen.bb`
+(`GEN_FEWSHOT_POOL`, `GEN_FEWSHOT_K`, deterministic selection, the record
+field) and a `pool` command that writes the pool file from an accepted
+run. T27: rawpaco in `gen/gen.bb` (`GEN_RAWPACO=<binary>`,
+`GEN_RAWPACO_REJECT=0/1`, the `lint` field and outcome). `qlora_verify` and
+`qlora_dataset` do not change, except the card generator if it lists
+generators from a fixed set. data-spec becomes spec-v5 (README and spec.md
+section 8: retrieval, `lint`).
+
+**Decisions (user, 2026-12-13).** The four Unleashed repair hints are kept
+as they are. The stage-0 budget (about $5–9) is approved. The work's
+handoff and progress live outside this repository, in
+`~/claude-work/pascal-dialects-sft-mistral/` (`HANDOFF.md`, `progress.md`,
+`_jp`); this section stays the design. Open: the order of the other
+dialects and a training target.
+
+**Decisions (user, 2026-12-13, later).** devstral-small-2 is Apache-2.0
+(checked by the user); the card says so next to Mistral Large 3.
+**rawpaco is a rejection gate**, replacing "report only until the pilot"
+above: from stage 0 on, `GEN_RAWPACO_REJECT=1`; a hit of MEM-001, MEM-003,
+MEM-004, MEM-005 or DEFENSE-001 on an accepted record gives the outcome
+`lint` and a repair request; MEM-002, SEC-001/002 and HALLUC-001 stay
+report-only (in `lint`). The pilot still reads every hit: a hit that turns
+out false is reported to the user, who decides whether that rule leaves
+the gate. The verifier stays the judge of a pass.

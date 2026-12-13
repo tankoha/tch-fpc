@@ -5,6 +5,13 @@
 再開するときは最初にこれを読んでください。決定事項と理由は [DESIGN_jp.md](DESIGN_jp.md) にあります。
 知識パッケージとファインチューニングの作業の状況は [progress_jp.md](progress_jp.md) で一目で見られます。
 
+## クラウドの設計セッション（2026-12-13）：Qwen の出力を含まないデータセット — 移動
+
+`pascal-dialects-sft-mistral-v1` の作業（レコードは devstral-small-2、種のプールは Mistral Large 3、
+Unleashed から、rawpaco）は、このファイルとは分けて専用の引き継ぎと進み具合を持つ（利用者、2026-12-13）：
+`~/claude-work/pascal-dialects-sft-mistral/HANDOFF.md` と `progress.md`（日本語は `_jp`）。設計と理由は
+ここの DESIGN 8.20 に残す。実装のタスク T26 と T27 は `samples/qwen-lora/gen/gen.bb` を変える。
+
 ## ローカルセッション19（2026-12-13）：v1.2 のアダプタを評価し、サービスに採用
 
 **`qwen-pascal-v12-2205` を評価し、利用者の決定で `qwen-pascal-lora.service` をこれに切り替えた（2026-12-13）。** ハーネス担当の作業で、エージェントは使っていない。台本と結果は `samples/qwen-lora/work/v12/m5/`（git の対象外）。

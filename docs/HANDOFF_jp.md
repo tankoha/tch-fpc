@@ -41,11 +41,7 @@
 1. 済み：カードは push した（HF の `main` は `ac6366c`）。
 2. 済み（利用者の決定、2026-12-13）：Ollama のモデル `qwen3.8-27b-80k-pascal-v12` と `work/v12/m5/merged-v12-2205.gguf`（20 GB）は削除した。ファイルは `merge.sh` で作り直せる。
 3. 済み：T25 で `DialectVerify` の Oxygene 実行段を恒久的に直した（上を参照）。
-4. **rawpaco 待ち（利用者の依頼、2026-12-13）：rawpaco の作業が終わったら、新しいセッションで回答に rawpaco をかけ直し、カードの紹介文を用意する。** rawpaco 側は `~/claude-work/rawpaco` の別セッションで進めている（上のリークの形に対するルール。OpenGrep 互換の宣言的ルールと整合させる。設計案では 16 件中 14 件を検出する見込み）。ここでの新しいセッションの手順：
-   1. rawpaco の作業が終わったことを確かめ（その `HANDOFF.md` と git log）、ビルドする（`~/claude-work/rawpaco` で `make`）。
-   2. `samples/qwen-lora/work/rawpaco-check/run.sh` を、`RULES` に rawpaco のリーク系ルールの id を入れて実行する（新ルールが宣言的なら `--rules` のファイルも要る。台本は今 `--only` しか渡さないので広げる）。対象は M5 の回答（ベース `before`、2396 `after`）と v12-2205 の回答（`v12`）：heaptrc が見つけたリーク 16 件と合格回答 786 件。2026-12-13 の基準値（MEM-001、`9d2d8dc`）：検出 0/16、誤検知 0/786。
-   3. モデル別・方言別の表：検出数 / heaptrc のリーク数、合格回答での指摘数（指摘は一つずつ読む。heaptrc が見逃した本物のリークか、誤検知か）。
-   4. カード（クローン `work/hf/qwen3.8-27b-pascal-lora`）：「Memory leaks」の節の末尾に短い段落。"by the same author" と書き、[rawpaco](https://github.com/tankoha/rawpaco) を FPC/Lazarus のコード向けの lint として紹介し、測った数字と対象範囲（読める方言、Oxygene は対象外）を添える。数字が示すことだけを書く。コミットはクローンで行い、push と文面の最終判断は利用者。
+4. **済み（2026-12-13、利用者の依頼、`RULES=RAWPACO-MEM-001,RAWPACO-MEM-004`）：回答に rawpaco をかけ直し、カードの紹介文を書いた。** rawpaco は `7abbeba`（MEM-004「コンストラクタで作ったフィールドの解放漏れ」と、ルーチン単位の構文エラー門番。program のグローバル (MEM-003)、MEM-005、引数付きコンストラクタの門番の緩和は rawpaco 側で未着手。組み込みルールなので `run.sh` に `--rules` は要らない）。結果は `samples/qwen-lora/work/rawpaco-check/out.tsv`（基準は `out-9d2d8dc-mem001.tsv` として残した）：**リーク 16 件中 5 件を検出、合格 786 件で指摘 0**。rawpaco 側の記録と一致。モデル別・方言別（検出 / heaptrc のリーク、指摘 / 合格）：2396 の Unleashed が 5/8 と 0/79。ほかはすべて検出 0（ベース fpc-delphi 0/2・Unleashed 0/1、2396 fpc-delphi 0/1、v12 fpc-delphi 0/4）、指摘 0（3 モデルの objfpc・delphi・fpc-delphi・Unleashed）。5 件はすべて MEM-004 で、デストラクタの無いクラスの `TList`/`TDictionary` フィールド（unleashed-w11、w17、w27）。合格回答に指摘が無いので、読んで判定するものは無い。カード：クローンのコミット `bfb37aa`。「Memory leaks」の末尾に "A lint by the same author" の段落と 2 行の表。**push はしていない（push と文面の最終判断は利用者）。** rawpaco に MEM-003/005 が入ったら台本をかけ直す。
 
 ## ローカルセッション18（2026-12-11〜12）：データセット v1.2 で学習し、アダプタを公開
 

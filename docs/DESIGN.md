@@ -5236,6 +5236,20 @@ identical to the filter before; the T19 and T20 ITa unchanged); on the
 twelve objfpc records of the devstral/Qwen comparison only devstral's
 00001 is `leak` (2 blocks).
 
+**Oxygene on the flatpak's .NET (T25, local session 19, 2026-12-13).** On
+2026-12-12 the host's dotnet went 10.0.15 → 10.0.16; EBuild in the
+Elements flatpak builds against the host's reference packs and wrote
+10.0.16 into `Bin/Ex.runtimeconfig.json`, while the flatpak runs 10.0.15
+and .NET never rolls back, so every Oxygene program ended in `run-error`
+150 (M5's numbers were judged before the update). T25: before the run the
+filter sets every framework version `A.B.C` in that file to `A.B.0`; .NET
+then rolls forward to the flatpak's highest `A.B` patch. The program keeps
+running inside the flatpak (not with the host's dotnet). Measured: UT
+833/833, 100 % lines; ITa 7/7 (M5's 159 Oxygene answers get M5's outcomes,
+FPC lines identical with and without `--leak-check`, T19, T20 and T22 ITa);
+`qlora_eval` with T25 on the v1.2 adapter's answers gives the same Oxygene
+outcomes as the one-off rejudge (115/115) and the base's 3/80 again.
+
 **Data set v1.1 (local session 17, 2026-12-10, user decision).** Data
 set v1 (`data/dataset-v1`, 5 419 records) through the T24 filter with
 `--leak-check`: of the 4 319 records that are not Oxygene, 444 leak (objfpc
@@ -5455,6 +5469,7 @@ test.
 | T22 | the Oxygene filter row in `DialectVerify` (M3, 2026-11-25) | T06 | the Oxygene files of the ITa as planted; the T19 ITa again with its Oxygene record compiled and run |
 | T23 | `LoraExport`, `qlora_export`: the adapters as a llama.cpp LoRA adapter GGUF (after M5, 2026-12-09; external design and system flow by the harness owner, the rest by a Sonnet sub-agent) | T01, T12, T16, T18 | the bundled `llama-server` loads it; with `--lora` on the all-F32 rehearsal copy it agrees with the Pascal forward with the adapter within 0.02 |
 | T24 | the leak check `--leak-check` in `DialectVerify` / `qlora_verify` (after M5, 2026-12-10; external design, system flow and ITa by the harness owner, the rest by a Sonnet sub-agent) | T06, T22 | without the option the result lines equal the filter before T24; with it the ITa files' outcomes as planted (`leak` N in four FPC dialects); the T19 and T20 ITa unchanged |
+| T25 | Oxygene runs on the flatpak's .NET whatever the host's patch: the framework version in `Bin/Ex.runtimeconfig.json` set to `A.B.0` before the run (local session 19, 2026-12-13, after the host's dotnet 10.0.16 made every Oxygene program `run-error`; external design, system flow and ITa by the harness owner, the rest by a Sonnet sub-agent) | T22, T24 | the T22 ITa as planted; M5's 159 Oxygene answers get M5's outcomes; FPC result lines identical to before T25 with and without `--leak-check`; the T20 ITa |
 
 Order: T01–T06 and T08, T13, T14 have no numeric predecessors and come
 first (T06 early, M3 needs it); then T07, T09, T10, T11 (end of M1); then

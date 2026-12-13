@@ -14,7 +14,7 @@
 - `Modelfile.v12-80k`：M5 の `Modelfile.m5-80k` のファイルだけを替えたもの。利用者が `qwen3.8-27b-80k-pascal-v12` として登録。
 - `queue.sh`：モデルを待って H45（`h45/`：3 問 OK、66/66 層、GPU 100 %）、次に `eval/after.sh`：M5 の設定（`eval/ask.bb`、230 タスク × seed 2 × thinking オン/オフ、NUM_PREDICT 8192。HTTP 500 が 1 回あり、M5 の `rest.bb` で再開）、`qlora_eval` でベースと比較（`report/`）と 2396 と比較（`report-vs2396/`）、HumanEval（`m5/humaneval` の `replies-v12.jsonl`、`judged-v12/`、`judge-v12.txt`）、最後にリーク率（`leak/leak.bb`、`work/leak-eval/leak.bb` を新しい回答に向けた写し）。01:21〜06:52。
 
-**Oxygene：全回答が `run-error` 150 になった（環境の問題）。** 2026-12-12 06:29 にホストの dotnet が 10.0.15 → 10.0.16 に上がった。Elements の flatpak の EBuild はホストの参照パック（`/run/host/usr/lib/dotnet/packs`。flatpak は `host` にアクセスできる）でビルドして 10.0.16 向けにするが、プログラムを実行する flatpak 内の `dotnet` には 10.0.15 しかない。M5 で合格したプログラムも今は同じように失敗し、ホストの `dotnet` では期待どおりに出力する。M5 の判定（12-09）は更新前なので有効。コンパイルの結果は影響を受けない。**一回限りの再判定（利用者の決定）：** `oxy/rejudge.bb` は、レポートが `run-error` とした回答を `DialectVerify` と同じ方法でビルドし、`Bin/Ex.dll` をホストの `dotnet` で実行する（10 秒、標準出力の完全一致）。2396 の 115 回答では M5 とまったく同じ結果（合格 78、出力違い 36、タイムアウト 1）になり、それから v12 にかけた。数値は `oxy/totals.bb` と `totals-m5base.bb` でまとめた。**未解決：** 検証ツールの恒久対策（実行はビルドが対象にした .NET で行う）。それまで `qlora_eval` と `gen.bb` の Oxygene の結果は正しくない。
+**Oxygene：全回答が `run-error` 150 になった（環境の問題）。** 2026-12-12 06:29 にホストの dotnet が 10.0.15 → 10.0.16 に上がった。Elements の flatpak の EBuild はホストの参照パック（`/run/host/usr/lib/dotnet/packs`。flatpak は `host` にアクセスできる）でビルドして 10.0.16 向けにするが、プログラムを実行する flatpak 内の `dotnet` には 10.0.15 しかない。M5 で合格したプログラムも今は同じように失敗し、ホストの `dotnet` では期待どおりに出力する。M5 の判定（12-09）は更新前なので有効。コンパイルの結果は影響を受けない。**一回限りの再判定（利用者の決定）：** `oxy/rejudge.bb` は、レポートが `run-error` とした回答を `DialectVerify` と同じ方法でビルドし、`Bin/Ex.dll` をホストの `dotnet` で実行する（10 秒、標準出力の完全一致）。2396 の 115 回答では M5 とまったく同じ結果（合格 78、出力違い 36、タイムアウト 1）になり、それから v12 にかけた。数値は `oxy/totals.bb` と `totals-m5base.bb` でまとめた。**同じ日に T25 で直した**（下を参照）：実行は flatpak の .NET で行われるようになった。T25 より前にビルドしたバイナリ（`work/bin/eval-v1/`、`work/proto/T24/bin/`）は、このホストでは今も Oxygene を正しく判定しない。
 
 結果（ベースと 2396 は M5 の値）：
 
@@ -33,12 +33,14 @@
 
 **カードを更新した**（クローン `work/hf/qwen3.8-27b-pascal-lora`、コミット `ac6366c`、**利用者が 2026-12-13 に Hugging Face へ push 済み**）：v12-2205 を推奨とし、使い方の行もこれに向けた。評価・HumanEval・リークの表にベース / 2396 / v12-2205 の列。v12 の Oxygene 回答の .NET についての注記。
 
+**T25 完了（2026-12-13、利用者の依頼「Oxygene の判定の恒久対策」）：フィルタで Oxygene がまた動く。** 実行の前に、`DialectVerify` がビルドの `Bin/Ex.runtimeconfig.json` にあるフレームワークの版 `A.B.C` をすべて `A.B.0` にする（`PinPatchVersion`、`PinRuntimeConfig`）。これで .NET は flatpak の 10.0.15 に繰り上げて起動する。プログラムはこれまでどおり flatpak の中で動く。外部設計（`docs/external-design/T25-external.md`）、システムフロー、ITa（`tests/ita/T25-run.sh`、7 ケース）はハーネス担当。ITa は先に試作（`work/proto/T25`：7/7）と T25 前のコード（Oxygene の 3 ケースだけ NG）で確かめた。詳細設計、プログラムフロー、UT（UT-DialectVerify-428〜439）、実装は Sonnet のサブエージェント。gate 833/833、行 100 %。ITa 7/7、ハーネス担当が再実行（M5 の Oxygene の回答 159 件が M5 と同じ判定、FPC の結果行は `--leak-check` の有無とも T25 前のフィルタと同一、T19・T20・T22 の ITa）。T24 の ITa のケース 001 は T24 前のフィルタと Oxygene のファイルも含めて比べるので、このホストではもう通らない。T25 の 004〜006 がその代わり。照合：T25 でビルドした `qlora_eval`（`work/bin/T25-eval/qlora_eval`）で v12 の 920 回答を判定すると、Oxygene はオン 46/80、オフ 34/80 で、一回限りの再判定と 1 件ずつ一致（115/115）。ベースも 3/80。今後使うバイナリ：`work/bin/T25-eval/qlora_eval` と `work/bin/T25-eval/qlora_verify`（`gen/gen.bb` 用）。古い `work/bin/eval-v1/` と `work/proto/T24/bin/` は、このホストでは Oxygene を正しく判定しない。DESIGN 8.16、8.18。
+
 **切り替えた（利用者、2026-12-13）：** `~/.local/bin/qwen-pascal-lora-server` は `~/.local/share/qwen-lora/qwen-pascal-v12-2205.lora.gguf` を読む（2396 は同じ場所に残した。元の台本は `qwen-pascal-lora-server.pre-v12.bak`）。`ollama ps` が空なのを確かめて 11:59 に起動。`/health` は ok、`/lora-adapters` に v12 のファイル。
 
 次：
 1. 済み：カードは push した（HF の `main` は `ac6366c`）。
 2. Ollama のモデル `qwen3.8-27b-80k-pascal-v12` と `work/v12/m5/merged-v12-2205.gguf`（20 GB）：残すか消すか（利用者）。
-3. `DialectVerify` の Oxygene 実行段の恒久対策（ビルドが対象にした .NET の版）。その後 `qlora_eval` の Oxygene の結果がまた正しくなる。
+3. 済み：T25 で `DialectVerify` の Oxygene 実行段を恒久的に直した（上を参照）。
 4. 任意：上のリークの形に対する rawpaco のルール。カードでリーク検査として勧めるなら。
 
 ## ローカルセッション18（2026-12-11〜12）：データセット v1.2 で学習し、アダプタを公開

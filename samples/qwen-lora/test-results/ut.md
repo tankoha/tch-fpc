@@ -831,3 +831,18 @@ When a case is run again, do not edit its row; append a new row below (the last 
 | UT-qlora_verify-004 | OK |  | 2026-12-10 | T24: --help prints the new usage line, exit 0 (replaces 001) |
 | UT-qlora_verify-005 | OK |  | 2026-12-10 | T24: no arguments, new usage line, exit 2 (replaces 002) |
 | UT-qlora_verify-006 | OK |  | 2026-12-10 | T24: binary with --leak-check on leaking and freeing samples; twice; without option accepted |
+| UT-DialectVerify-428 | OK |  | 2026-12-13 | T25: PinPatchVersion text rule, A.B.C to A.B.0, other forms unchanged |
+| UT-DialectVerify-429 | OK |  | 2026-12-13 | T25: single framework object pinned, name and tfm kept |
+| UT-DialectVerify-430 | OK |  | 2026-12-13 | T25: frameworks array with mixed elements |
+| UT-DialectVerify-431 | OK |  | 2026-12-13 | T25: framework and frameworks both pinned |
+| UT-DialectVerify-432 | OK |  | 2026-12-13 | T25: other version forms leave the file byte-identical |
+| UT-DialectVerify-433 | OK |  | 2026-12-13 | T25: missing, empty and invalid JSON files left alone |
+| UT-DialectVerify-434 | OK |  | 2026-12-13 | T25: missing keys and other JSON types, no change |
+| UT-DialectVerify-435 | OK |  | 2026-12-13 | T25: other keys and values keep their meaning |
+| UT-DialectVerify-436 | OK |  | 2026-12-13 | T25: A.B.0 is a no-op; second call after a change is False |
+| UT-DialectVerify-437 | OK |  | 2026-12-13 | T25: write error on a read-only file is caught |
+| UT-DialectVerify-438 | OK |  | 2026-12-13 | T25: Oxygene program accepted with the flatpak's older .NET patch (303, 305, 416 pass again) |
+| UT-DialectVerify-439 | OK |  | 2026-12-13 | T25: FPC dialect leaves Bin/Ex.runtimeconfig.json untouched |
+| UT-DialectVerify-303 | OK |  | 2026-12-13 | T25: rerun; Oxygene build and run pass again on this host (host .NET 10.0.16, flatpak 10.0.15) |
+| UT-DialectVerify-305 | OK |  | 2026-12-13 | T25: rerun; Oxygene outcomes pass again on this host |
+| UT-DialectVerify-416 | OK |  | 2026-12-13 | T25: rerun; Oxygene with the option passes again on this host |

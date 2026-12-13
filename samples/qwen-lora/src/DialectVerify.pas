@@ -16,7 +16,10 @@
   - T24 (docs/detailed-design/T24-detailed.md): optional leak check
     (--leak-check): -gh, HEAPTRC=log=<out>/heaptrc.log, outcome `leak`
     (OUT_LEAK, UnfreedBlocks, LeakVerdict, RunLimitedEnv, the overloads of
-    CompileStep and VerifyFile) }
+    CompileStep and VerifyFile)
+  - T25 (docs/detailed-design/T25-detailed.md): PinRuntimeConfig rewrites the
+    framework version A.B.C to A.B.0 in the Oxygene Bin/Ex.runtimeconfig.json
+    before the run }
 unit DialectVerify;
 
 {$mode objfpc}{$H+}
@@ -112,6 +115,8 @@ function CompileStep(ACompiler, ASrcPath, AOutDir: string; ATimeoutMs: Integer;
 function OxygeneStep(AFlatpak, AApp, ASrcPath, AOutDir: string; ATimeoutMs: Integer;
   out ALog: string): TCompileState;
 procedure RemoveTree(const ADir: string);
+function PinPatchVersion(const AVersion: string): string;
+function PinRuntimeConfig(const APath: string): Boolean;
 function VerifyFile(ASrcName, AForcedDialect: string; ATimeoutSec: Integer;
   const AEnv: TEnvRec; AWorkRoot: string; out AOK: Boolean): string; overload;
 function VerifyFile(ASrcName, AForcedDialect: string; ATimeoutSec: Integer;
@@ -126,7 +131,7 @@ function RunVerifyCLI(AArgs: array of string; AWorkRoot: string;
 implementation
 
 uses
-  Classes, Process, BaseUnix;
+  Classes, Process, BaseUnix, fpjson, jsonparser;
 
 var
   GVerifyInit: QWord;
@@ -919,6 +924,122 @@ begin
   RemoveDir(ADir);
 end;
 
+{ T25 2.4 true for a non-empty string of 0..9 only }
+function AllDigits(const S: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := S <> '';
+  for I := 1 to Length(S) do
+    if not (S[I] in ['0'..'9']) then
+    begin
+      Result := False;
+      Exit;
+    end;
+end;
+
+{ T25 2.1 `A.B.C` (three non-empty digit strings) becomes `A.B.0`; any other
+  text is returned as it is. Text only: no number is parsed. }
+function PinPatchVersion(const AVersion: string): string;
+var
+  D1, D2: Integer;
+  A, B, C, Rest: string;
+begin
+  Result := AVersion;
+  D1 := Pos('.', AVersion);
+  if D1 = 0 then
+    Exit;
+  A := Copy(AVersion, 1, D1 - 1);
+  Rest := Copy(AVersion, D1 + 1, Length(AVersion));
+  D2 := Pos('.', Rest);
+  if D2 = 0 then
+    Exit;
+  B := Copy(Rest, 1, D2 - 1);
+  C := Copy(Rest, D2 + 1, Length(Rest));
+  if AllDigits(A) and AllDigits(B) and AllDigits(C) then
+    Result := A + '.' + B + '.0';
+end;
+
+{ T25 2.3 pins `version` of one framework object; True when it changed }
+function PinFrameworkNode(AObj: TJSONData): Boolean;
+var
+  V: TJSONData;
+  NewText: string;
+begin
+  Result := False;
+  if (AObj = nil) or (AObj.JSONType <> jtObject) then
+    Exit;
+  V := TJSONObject(AObj).Find('version');
+  if (V = nil) or (V.JSONType <> jtString) then
+    Exit;
+  NewText := PinPatchVersion(V.AsString);
+  if NewText <> V.AsString then
+  begin
+    V.AsString := NewText;
+    Result := True;
+  end;
+end;
+
+{ T25 2.2 Rewrites the framework versions of a runtimeconfig.json (see
+  docs/detailed-design/T25-detailed.md). True only when the file was
+  changed and written back; every other case leaves the file alone. }
+function PinRuntimeConfig(const APath: string): Boolean;
+var
+  Src: string;
+  J, R, Fw: TJSONData;
+  I: Integer;
+  Changed: Boolean;
+  F: TFileStream;
+  Out: string;
+begin
+  Result := False;
+  if not ReadTextFile(APath, Src) then
+    Exit;
+  J := nil;
+  try
+    J := GetJSON(Src);
+  except
+    on E: Exception do
+      J := nil;
+  end;
+  if J = nil then
+    Exit;
+  try
+    Changed := False;
+    R := nil;
+    if J.JSONType = jtObject then
+      R := TJSONObject(J).Find('runtimeOptions');
+    if (R <> nil) and (R.JSONType = jtObject) then
+    begin
+      if PinFrameworkNode(TJSONObject(R).Find('framework')) then
+        Changed := True;
+      Fw := TJSONObject(R).Find('frameworks');
+      if (Fw <> nil) and (Fw.JSONType = jtArray) then
+        for I := 0 to Fw.Count - 1 do
+          if PinFrameworkNode(Fw.Items[I]) then
+            Changed := True;
+    end;
+    if Changed then
+    begin
+      Out := J.FormatJSON;
+      try
+        F := TFileStream.Create(APath, fmCreate);
+        try
+          F.WriteBuffer(Out[1], Length(Out));
+        finally
+          F.Free;
+        end;
+        Result := True;
+      except
+        on E: Exception do
+          Result := False;
+      end;
+    end;
+  finally
+    J.Free;
+  end;
+end;
+
 { 2.14 (T24: the six-argument form, the one EvalCli and DatasetCli call, is
   the form without the leak check) }
 function VerifyFile(ASrcName, AForcedDialect: string; ATimeoutSec: Integer;
@@ -1008,8 +1129,13 @@ begin
         exec path below stays valid. Fixing the inherited-cwd default meant
         test 106's fixture now logs to an absolute path (see its notes). }
       if Dialect = D_OXYGENE then
+      begin
+        { T25: the flatpak has an older .NET patch than the host packs EBuild
+          used; A.B.C becomes A.B.0 so the runtime rolls forward to it }
+        PinRuntimeConfig(W + '/Bin/Ex.runtimeconfig.json');
         Ran := RunLimited(Comp, ['run', '--command=/app/dotnet/dotnet', AEnv.Elements,
-          'Bin/Ex.dll'], W, ATimeoutSec * 1000, RunOut, Code, TimedOut)
+          'Bin/Ex.dll'], W, ATimeoutSec * 1000, RunOut, Code, TimedOut);
+      end
       else
       begin
         { T24: the report goes to a file in <out>, never to the output; an

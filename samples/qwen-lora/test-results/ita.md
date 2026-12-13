@@ -181,3 +181,11 @@ When a case is run again, do not edit its row; append a new row below (the last 
 | ITa-T24-007 | OK | - | 2026-12-10 | the T19 ITa with this src/: NG cases (6 OK expected): value 0, limit 0 |
 | ITa-T24-008 | OK | - | 2026-12-10 | the T20 ITa with this src/: NG cases (5 OK expected): value 0, limit 0 |
 | ITa-T24 (driver) | OK | - | 2026-12-10 | summary.tsv tail: exit codes: old 1 plaindir 1 leakdir 1 leakok 0 help 0 twice 1 t19 0 t20 0 check 0 (the planted faults give 1, expected); 0 other stderr lines (work/ita/T24/errors-other.txt) |
+| ITa-T25-001 | OK | - | 2026-12-13 | precondition: host .NET 10.0.16 above flatpak 10.0.15 (exit 0 expected): value 0, limit 0 |
+| ITa-T25-002 | OK | - | 2026-12-13 | the T22 ITa with this src/: NG cases (6 OK of 6): value 0, limit 0 |
+| ITa-T25-003 | OK | - | 2026-12-13 | 159 M5 Oxygene answers forced to oxygene: outcomes differing from M5's: value 0, limit 0 |
+| ITa-T25-004 | OK | - | 2026-12-13 | without --leak-check: FPC result lines differing from the filter before T25 (9 FPC lines): value 0, limit 0 |
+| ITa-T25-005 | OK | - | 2026-12-13 | with --leak-check: the same comparison (9 FPC lines): value 0, limit 0 |
+| ITa-T25-006 | OK | - | 2026-12-13 | with --leak-check: 10 files of the T24 ITa, outcome as planted (mismatches): value 0, limit 0 |
+| ITa-T25-007 | OK | - | 2026-12-13 | the T20 ITa with this src/: NG cases (5 OK of 5): value 0, limit 0 |
+| ITa-T25 (driver) | OK | - | 2026-12-13 | summary.tsv tail: exit codes: t22 0 m5files 0 m5 1 oldplain 1 newplain 1 oldleak 1 newleak 1 t20 0 check 0 (m5 and the planted-fault runs give 1, expected); 0 other stderr lines (work/ita/T25/errors-other.txt) |

@@ -40,10 +40,10 @@ rejudge (user decision):** `oxy/rejudge.bb` builds the replies a report
 marked `run-error` as `DialectVerify` does and runs `Bin/Ex.dll` with the
 host's `dotnet` (10 s, exact stdout). On 2396's 115 replies it gives
 exactly M5's outcomes (78 accepted, 36 wrong output, 1 timeout); then on
-v12's. `oxy/totals.bb` / `totals-m5base.bb` combine the numbers. **Open:** a
-lasting fix in the verifier (the run must use the .NET the build
-targeted); `qlora_eval` and `gen.bb` give wrong Oxygene outcomes until
-then.
+v12's. `oxy/totals.bb` / `totals-m5base.bb` combine the numbers. **Fixed later the same day by T25** (below):
+the run now goes on the flatpak's .NET; the binaries built before T25
+(`work/bin/eval-v1/`, `work/proto/T24/bin/`) still give wrong Oxygene outcomes on
+this host.
 
 Results (base and 2396 from M5):
 
@@ -81,6 +81,29 @@ rawpaco finds them.
 usage line points to it; the evaluation, HumanEval and leak tables have
 base / 2396 / v12-2205 columns; the .NET note for v12's Oxygene answers.
 
+**T25 done (2026-12-13, user request "Oxygene の判定の恒久対策"): Oxygene
+runs again in the filter.** Before the run, `DialectVerify` sets every
+framework version `A.B.C` in the build's `Bin/Ex.runtimeconfig.json` to
+`A.B.0` (`PinPatchVersion`, `PinRuntimeConfig`), so .NET rolls forward to
+the flatpak's 10.0.15; the program still runs inside the flatpak.
+External design (`docs/external-design/T25-external.md`), system flow and
+ITa (`tests/ita/T25-run.sh`, 7 cases) by the harness owner, checked first
+against a prototype (`work/proto/T25`: 7/7) and the code before T25 (NG in
+the three Oxygene cases only); detailed design, program flow, UT
+(UT-DialectVerify-428..439) and the implementation by a Sonnet sub-agent.
+Gate 833/833, 100 % lines; ITa 7/7, run again by the harness owner (M5's
+159 Oxygene answers get M5's outcomes; FPC lines identical to the filter
+before T25 with and without `--leak-check`; T19, T20, T22 ITa). The T24
+ITa's case 001 compares with the pre-T24 filter including its Oxygene file
+and cannot pass on this host any more; T25's 004–006 cover it.
+Cross-check: `qlora_eval` built from T25 (`work/bin/T25-eval/qlora_eval`)
+on v12's 920 answers gives Oxygene 46/80 on and 34/80 off, outcome for
+outcome the one-off rejudge (115/115), and the base's 3/80. Binaries for
+later runs: `work/bin/T25-eval/qlora_eval` and
+`work/bin/T25-eval/qlora_verify` (for `gen/gen.bb`); the older
+`work/bin/eval-v1/` and `work/proto/T24/bin/` give wrong Oxygene outcomes on
+this host. DESIGN 8.16, 8.18.
+
 **Switched (user, 2026-12-13):** `~/.local/bin/qwen-pascal-lora-server`
 loads `~/.local/share/qwen-lora/qwen-pascal-v12-2205.lora.gguf` (2396 kept
 next to it; the old script is `qwen-pascal-lora-server.pre-v12.bak`).
@@ -91,9 +114,7 @@ Next:
 1. Done: the card is pushed (HF `main` is `ac6366c`).
 2. Ollama model `qwen3.8-27b-80k-pascal-v12` and `work/v12/m5/merged-v12-2205.gguf`
    (20 GB): keep or delete (user).
-3. A lasting fix for the Oxygene run step in `DialectVerify` (the .NET
-   version the build targets), then `qlora_eval` gives right Oxygene
-   outcomes again.
+3. Done: T25, the lasting fix for the Oxygene run step (see above).
 4. Optional: rawpaco rules for the leak shapes above, if the card should
    recommend it as a leak check.
 

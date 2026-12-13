@@ -8,7 +8,8 @@ program DialectVerify_test;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Classes, process, fpcunit, testregistry, consoletestrunner, DialectVerify;
+  SysUtils, Classes, process, fpcunit, testregistry, consoletestrunner, fpjson, jsonparser, BaseUnix,
+  DialectVerify;
 
 type
   TTestDialectVerify = class(TTestCase)
@@ -176,6 +177,18 @@ type
     procedure TestUT_DialectVerify_425;
     procedure TestUT_DialectVerify_426;
     procedure TestUT_DialectVerify_427;
+    procedure TestUT_DialectVerify_428;
+    procedure TestUT_DialectVerify_429;
+    procedure TestUT_DialectVerify_430;
+    procedure TestUT_DialectVerify_431;
+    procedure TestUT_DialectVerify_432;
+    procedure TestUT_DialectVerify_433;
+    procedure TestUT_DialectVerify_434;
+    procedure TestUT_DialectVerify_435;
+    procedure TestUT_DialectVerify_436;
+    procedure TestUT_DialectVerify_437;
+    procedure TestUT_DialectVerify_438;
+    procedure TestUT_DialectVerify_439;
   end;
 
 procedure TTestDialectVerify.WriteTestFile(const APath, AContent: string);
@@ -2387,6 +2400,255 @@ begin
     GetCurrentDir + '/work/ut/dv-427/f.pas'], 'work/ut/dv-427/w', E));
   AssertEquals(1, RunVerifyCLI(['--dialect', 'objfpc', '--leak-check',
     GetCurrentDir + '/work/ut/dv-427/l.pas'], 'work/ut/dv-427/w', E));
+end;
+
+{ T25 helpers: a JSON text parsed from a file (caller frees) and the version at a path }
+function T25Parse(const APath: string): TJSONData;
+var
+  S: string;
+begin
+  ReadTextFile(APath, S);
+  Result := GetJSON(S);
+end;
+
+function T25Version(const APath, AKey: string): string;
+var
+  J: TJSONData;
+  N: TJSONData;
+begin
+  J := T25Parse(APath);
+  try
+    N := J.FindPath(AKey);
+    if N = nil then
+      Result := '<none>'
+    else
+      Result := StringReplace(StringReplace(N.AsJSON, #10, '', [rfReplaceAll]), ' ', '', [rfReplaceAll]);
+  finally
+    J.Free;
+  end;
+end;
+
+const
+  T25_ONE = '{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.16"}}}';
+
+procedure TTestDialectVerify.TestUT_DialectVerify_428;
+begin
+  AssertEquals('10.0.0', PinPatchVersion('10.0.16'));
+  AssertEquals('10.0.0', PinPatchVersion('10.0.0'));
+  AssertEquals('010.2.0', PinPatchVersion('010.2.7'));
+  AssertEquals('10.0', PinPatchVersion('10.0'));
+  AssertEquals('10', PinPatchVersion('10'));
+  AssertEquals('10.0.0-rc.1', PinPatchVersion('10.0.0-rc.1'));
+  AssertEquals(' 10.0.16', PinPatchVersion(' 10.0.16'));
+  AssertEquals('10.0.16 ', PinPatchVersion('10.0.16 '));
+  AssertEquals('1.2.3.4', PinPatchVersion('1.2.3.4'));
+  AssertEquals('+1.0.0', PinPatchVersion('+1.0.0'));
+  AssertEquals('$A.0.0', PinPatchVersion('$A.0.0'));
+  AssertEquals('1..3', PinPatchVersion('1..3'));
+  AssertEquals('.1.2', PinPatchVersion('.1.2'));
+  AssertEquals('1.2.', PinPatchVersion('1.2.'));
+  AssertEquals('a.b.c', PinPatchVersion('a.b.c'));
+  AssertEquals('', PinPatchVersion(''));
+  AssertEquals('99999999999999999999.1.0', PinPatchVersion('99999999999999999999.1.5'));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_429;
+const
+  P = 'work/ut/dv-429/Ex.runtimeconfig.json';
+begin
+  WriteTestFile(P, T25_ONE);
+  AssertTrue('changed', PinRuntimeConfig(P));
+  AssertEquals('"10.0.0"', T25Version(P, 'runtimeOptions.framework.version'));
+  AssertEquals('"Microsoft.NETCore.App"', T25Version(P, 'runtimeOptions.framework.name'));
+  AssertEquals('"net10.0"', T25Version(P, 'runtimeOptions.tfm'));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_430;
+const
+  P = 'work/ut/dv-430/Ex.runtimeconfig.json';
+var
+  J: TJSONData;
+  A: TJSONArray;
+begin
+  WriteTestFile(P, '{"runtimeOptions":{"frameworks":['
+    + '{"name":"a","version":"10.0.16"},{"name":"b","version":"9.1"},'
+    + '{"name":"c","version":7},{"name":"d"},"text",null,'
+    + '{"name":"e","version":"8.0.3"}]}}');
+  AssertTrue(PinRuntimeConfig(P));
+  J := T25Parse(P);
+  try
+    A := TJSONArray(J.FindPath('runtimeOptions.frameworks'));
+    AssertEquals(7, A.Count);
+    AssertEquals('10.0.0', A.Objects[0].Strings['version']);
+    AssertEquals('a', A.Objects[0].Strings['name']);
+    AssertEquals('9.1', A.Objects[1].Strings['version']);
+    AssertEquals(7, A.Objects[2].Integers['version']);
+    AssertEquals(-1, A.Objects[3].IndexOfName('version'));
+    AssertEquals('text', A.Strings[4]);
+    AssertTrue('null kept', A.Items[5].IsNull);
+    AssertEquals('8.0.0', A.Objects[6].Strings['version']);
+    AssertEquals('e', A.Objects[6].Strings['name']);
+  finally
+    J.Free;
+  end;
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_431;
+const
+  P = 'work/ut/dv-431/Ex.runtimeconfig.json';
+begin
+  WriteTestFile(P, '{"runtimeOptions":{"framework":{"name":"a","version":"10.0.16"},'
+    + '"frameworks":[{"name":"b","version":"11.2.5"}]}}');
+  AssertTrue(PinRuntimeConfig(P));
+  AssertEquals('"10.0.0"', T25Version(P, 'runtimeOptions.framework.version'));
+  AssertEquals('[{"name":"b","version":"11.2.0"}]', T25Version(P, 'runtimeOptions.frameworks'));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_432;
+const
+  V: array[0..3] of string = ('"10.0"', '"10.0.0-rc.1"', '" 10.0.16"', '10');
+var
+  I: Integer;
+  P, T: string;
+begin
+  for I := 0 to High(V) do
+  begin
+    P := 'work/ut/dv-432/' + IntToStr(I) + '.json';
+    T := '{ "runtimeOptions" :{"framework":  {"version": ' + V[I]
+      + ' ,"name":"x"} ,"tfm":"net10.0"}}  ' + #10;
+    WriteTestFile(P, T);
+    AssertFalse(V[I], PinRuntimeConfig(P));
+    AssertEquals(T, FileTextOf(P));
+  end;
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_433;
+const
+  D = 'work/ut/dv-433/';
+begin
+  AssertFalse('missing', PinRuntimeConfig(D + 'nothing.json'));
+  AssertFalse('missing is not created', FileExists(D + 'nothing.json'));
+  WriteTestFile(D + 'empty.json', '');
+  AssertFalse('empty', PinRuntimeConfig(D + 'empty.json'));
+  AssertEquals('', FileTextOf(D + 'empty.json'));
+  WriteTestFile(D + 'cut.json', '{"runtimeOptions":');
+  AssertFalse('cut', PinRuntimeConfig(D + 'cut.json'));
+  AssertEquals('{"runtimeOptions":', FileTextOf(D + 'cut.json'));
+  WriteTestFile(D + 'bad.json', 'not json');
+  AssertFalse('bad', PinRuntimeConfig(D + 'bad.json'));
+  AssertEquals('not json', FileTextOf(D + 'bad.json'));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_434;
+const
+  T: array[0..7] of string = (
+    '[]', '{}', '{"runtimeOptions":"10.0.16"}', '{"runtimeOptions":{}}',
+    '{"runtimeOptions":{"framework":"10.0.16"}}',
+    '{"runtimeOptions":{"framework":{"name":"a"}}}',
+    '{"runtimeOptions":{"framework":{"version":null}}}',
+    '{"runtimeOptions":{"frameworks":{"version":"10.0.16"}}}');
+var
+  I: Integer;
+  P: string;
+begin
+  for I := 0 to High(T) do
+  begin
+    P := 'work/ut/dv-434/' + IntToStr(I) + '.json';
+    WriteTestFile(P, T[I]);
+    AssertFalse(T[I], PinRuntimeConfig(P));
+    AssertEquals(T[I], FileTextOf(P));
+  end;
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_435;
+const
+  P = 'work/ut/dv-435/Ex.runtimeconfig.json';
+begin
+  WriteTestFile(P, '{"runtimeOptions":{"tfm":"net10.0","includedFrameworks":["x"],'
+    + '"framework":{"name":"Microsoft.NETCore.App","version":"10.0.16","extra":[1,2]},'
+    + '"configProperties":{"System.GC.Server":true,"System.GC.Concurrent":false,'
+    + '"Limit":1048576,"Name":"ab","Nested":{"k":[1,"two",null]}}}}');
+  AssertTrue(PinRuntimeConfig(P));
+  AssertEquals('"10.0.0"', T25Version(P, 'runtimeOptions.framework.version'));
+  AssertEquals('[1,2]', T25Version(P, 'runtimeOptions.framework.extra'));
+  AssertEquals('["x"]', T25Version(P, 'runtimeOptions.includedFrameworks'));
+  AssertEquals('{"System.GC.Server":true,"System.GC.Concurrent":false,"Limit":1048576,"Name":"ab","Nested":{"k":[1,"two",null]}}', T25Version(P, 'runtimeOptions.configProperties'));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_436;
+const
+  P = 'work/ut/dv-436/Ex.runtimeconfig.json';
+  T = '{"runtimeOptions":{"framework":{"name":"a","version":"10.0.0"}}}';
+begin
+  WriteTestFile(P, T);
+  AssertFalse(PinRuntimeConfig(P));
+  AssertEquals(T, FileTextOf(P));
+  WriteTestFile(P, T25_ONE);
+  AssertTrue(PinRuntimeConfig(P));
+  AssertFalse(PinRuntimeConfig(P));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_437;
+const
+  P = 'work/ut/dv-437/Ex.runtimeconfig.json';
+var
+  F: TFileStream;
+  Writable: Boolean;
+begin
+  WriteTestFile(P, T25_ONE);
+  FpChmod(P, &444);
+  try
+    Writable := True;
+    try
+      F := TFileStream.Create(P, fmOpenReadWrite);
+      F.Free;
+    except
+      Writable := False;
+    end;
+    if not Writable then
+    begin
+      AssertFalse('write error is caught', PinRuntimeConfig(P));
+      AssertEquals(T25_ONE, FileTextOf(P));
+    end;
+  finally
+    FpChmod(P, &644);
+  end;
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_438;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O: string;
+begin
+  E := OxyEnv('dv-438');
+  O := LeakVerify('work/ut/dv-438/s', 'a', OXY_OK, OXY_OUT, '', E, False, OK);
+  AssertTrue(O, OK);
+  AssertEquals('oxygene', Cell(O, 2));
+  AssertEquals('compiled-run', Cell(O, 3));
+  AssertEquals('accepted', Cell(O, 4));
+  AssertEquals('', Cell(O, 5));
+  O := LeakVerify('work/ut/dv-438/s', 'b', OXY_OK, OXY_OUT, '', E, True, OK);
+  AssertTrue(O, OK);
+  AssertEquals('accepted', Cell(O, 4));
+  AssertEquals(0, EntryCount(E.OxyRoot));
+end;
+
+procedure TTestDialectVerify.TestUT_DialectVerify_439;
+var
+  E: TEnvRec;
+  OK: Boolean;
+  O, D: string;
+begin
+  E := LeakFake('work/ut/dv-439', 'mkdir -p Bin' + #10
+    + 'echo "' + StringReplace(T25_ONE, '"', '\"', [rfReplaceAll])
+    + '" > Bin/Ex.runtimeconfig.json' + #10 + 'echo ok', '');
+  O := LeakVerify('work/ut/dv-439', 's', 'program s; begin end.', 'ok'#10, '', E, False, OK);
+  AssertTrue(O, OK);
+  AssertEquals('accepted', Cell(O, 4));
+  D := FirstOutDir('work/ut/dv-439/w');
+  AssertEquals('"10.0.16"', T25Version(D + '/Bin/Ex.runtimeconfig.json',
+    'runtimeOptions.framework.version'));
 end;
 
 var

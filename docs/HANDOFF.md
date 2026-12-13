@@ -74,7 +74,7 @@ leak. The rule works (its three negative tests are flagged) but covers only
 local variables of a routine; the LLM leaks are objects created in the
 program's main block, fields created in a constructor with no destructor,
 and temporaries dropped in an expression. The card does not claim that
-rawpaco finds them.
+rawpaco finds them. (Superseded: rawpaco `7524a15` finds 14 of 16, see Next 4.)
 
 **Card updated** (clone `work/hf/qwen3.8-27b-pascal-lora`, commit
 `ac6366c`, **pushed to Hugging Face by the user 2026-12-13**): v12-2205 marked recommended and the
@@ -115,24 +115,27 @@ Next:
 2. Done (user decision, 2026-12-13): the Ollama model `qwen3.8-27b-80k-pascal-v12`
    and `work/v12/m5/merged-v12-2205.gguf` (20 GB) are deleted; `merge.sh` makes the file again.
 3. Done: T25, the lasting fix for the Oxygene run step (see above).
-4. **Done (2026-12-13, user request, `RULES=RAWPACO-MEM-001,RAWPACO-MEM-004`):
-   rawpaco rerun on the answers, card paragraph written.** rawpaco at
-   `7abbeba` (MEM-004 "field created in a constructor, never freed", and a
-   per-routine syntax-error gate; MEM-003 globals of a program, MEM-005 and
-   the relaxed gate for constructors with arguments are still open there;
-   built-in rules, so `run.sh` needs no `--rules`). Result in
-   `samples/qwen-lora/work/rawpaco-check/out.tsv` (baseline kept as
-   `out-9d2d8dc-mem001.tsv`): **5/16 leaks found, 0/786 hits on accepted
-   answers**, the same as rawpaco's own record. By model and dialect (found
-   / heaptrc leaks, hits / accepted): 2396 Unleashed 5/8 and 0/79, every
-   other cell 0 found (base fpc-delphi 0/2, Unleashed 0/1; 2396 fpc-delphi
-   0/1; v12 fpc-delphi 0/4) and 0 hits (objfpc, delphi, fpc-delphi,
-   Unleashed of all three models). All five hits are MEM-004 on a
-   `TList`/`TDictionary` field of a class with no destructor (unleashed-w11,
-   w17, w27); no hit to judge on accepted answers. Card: clone commit
-   `bfb37aa`, a "lint by the same author" paragraph and a two-row table at
-   the end of "Memory leaks"; **not pushed — the push and the wording are
-   the user's.** Rerun the script when rawpaco adds MEM-003/005.
+4. **Done (2026-12-14, user request, rawpaco `7524a15`,
+   `RULES=RAWPACO-MEM-001,RAWPACO-MEM-003,RAWPACO-MEM-004,RAWPACO-MEM-005`):
+   rawpaco rerun on the answers, card paragraph rewritten.** rawpaco's leak
+   work is finished there (MEM-003 globals of a program, a warning; MEM-004
+   fields created in a constructor; MEM-005 a variable overwritten with its
+   own factory's result; the relaxed gate for constructors with arguments;
+   per-routine syntax-error gate). Built-in rules, so `run.sh` needs no
+   `--rules`. Result in `samples/qwen-lora/work/rawpaco-check/out.tsv`, kept
+   as `out-7524a15.tsv` (earlier runs: `out-9d2d8dc-mem001.tsv` 0/16,
+   `out-7abbeba.tsv` 5/16): **14/16 leaks found, 0/786 hits on accepted
+   answers**, the same as rawpaco's own record. By model: base 2/3, 2396
+   8/9, v12 4/4; hits on accepted 0/198, 0/299, 0/289. By dialect: Unleashed
+   9/9, FPC `delphi` 5/7. By rule (answers flagged): MEM-003 9, MEM-004 5,
+   MEM-001 1, MEM-005 1; 7 of the 14 are flagged by MEM-003 alone. The two
+   misses are both fpcdelphi-w19 (base thinking on seed 1, 2396 thinking on
+   seed 2): an object replaced in a loop (needs data flow) and a gap in the
+   grammar (rawpaco `HANDOFF.md`, #2 and #4). Card: clone commit `1057cad`
+   on top of `bfb37aa` (the 5/16 version): the paragraph lists the four
+   rules, a table by model, the dialect split and the two misses. **Not
+   pushed — the push and the wording are the user's** (the clone is 2
+   commits ahead of HF).
 
 ## Local session 18 (2026-12-11/12): trained on data set v1.2, adapter published
 

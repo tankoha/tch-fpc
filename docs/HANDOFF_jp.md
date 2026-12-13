@@ -41,7 +41,11 @@
 1. 済み：カードは push した（HF の `main` は `ac6366c`）。
 2. 済み（利用者の決定、2026-12-13）：Ollama のモデル `qwen3.8-27b-80k-pascal-v12` と `work/v12/m5/merged-v12-2205.gguf`（20 GB）は削除した。ファイルは `merge.sh` で作り直せる。
 3. 済み：T25 で `DialectVerify` の Oxygene 実行段を恒久的に直した（上を参照）。
-4. 任意：上のリークの形に対する rawpaco のルール。カードでリーク検査として勧めるなら。
+4. **rawpaco 待ち（利用者の依頼、2026-12-13）：rawpaco の作業が終わったら、新しいセッションで回答に rawpaco をかけ直し、カードの紹介文を用意する。** rawpaco 側は `~/claude-work/rawpaco` の別セッションで進めている（上のリークの形に対するルール。OpenGrep 互換の宣言的ルールと整合させる。設計案では 16 件中 14 件を検出する見込み）。ここでの新しいセッションの手順：
+   1. rawpaco の作業が終わったことを確かめ（その `HANDOFF.md` と git log）、ビルドする（`~/claude-work/rawpaco` で `make`）。
+   2. `samples/qwen-lora/work/rawpaco-check/run.sh` を、`RULES` に rawpaco のリーク系ルールの id を入れて実行する（新ルールが宣言的なら `--rules` のファイルも要る。台本は今 `--only` しか渡さないので広げる）。対象は M5 の回答（ベース `before`、2396 `after`）と v12-2205 の回答（`v12`）：heaptrc が見つけたリーク 16 件と合格回答 786 件。2026-12-13 の基準値（MEM-001、`9d2d8dc`）：検出 0/16、誤検知 0/786。
+   3. モデル別・方言別の表：検出数 / heaptrc のリーク数、合格回答での指摘数（指摘は一つずつ読む。heaptrc が見逃した本物のリークか、誤検知か）。
+   4. カード（クローン `work/hf/qwen3.8-27b-pascal-lora`）：「Memory leaks」の節の末尾に短い段落。"by the same author" と書き、[rawpaco](https://github.com/tankoha/rawpaco) を FPC/Lazarus のコード向けの lint として紹介し、測った数字と対象範囲（読める方言、Oxygene は対象外）を添える。数字が示すことだけを書く。コミットはクローンで行い、push と文面の最終判断は利用者。
 
 ## ローカルセッション18（2026-12-11〜12）：データセット v1.2 で学習し、アダプタを公開
 

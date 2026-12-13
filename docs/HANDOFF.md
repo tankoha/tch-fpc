@@ -115,8 +115,30 @@ Next:
 2. Done (user decision, 2026-12-13): the Ollama model `qwen3.8-27b-80k-pascal-v12`
    and `work/v12/m5/merged-v12-2205.gguf` (20 GB) are deleted; `merge.sh` makes the file again.
 3. Done: T25, the lasting fix for the Oxygene run step (see above).
-4. Optional: rawpaco rules for the leak shapes above, if the card should
-   recommend it as a leak check.
+4. **Waiting for rawpaco (user request, 2026-12-13): once the rawpaco
+   work is done, a new session reruns rawpaco on the answers and prepares
+   the card's introduction.** The rawpaco side runs in its own session in
+   `~/claude-work/rawpaco` (leak rules for the shapes above, kept in line
+   with its OpenGrep-compatible declarative rules; its design proposal
+   expects 14 of the 16 leaks). Steps for the new session here:
+   1. Check that the rawpaco work is finished (its `HANDOFF.md`, its git
+      log) and build it (`make` in `~/claude-work/rawpaco`).
+   2. Run `samples/qwen-lora/work/rawpaco-check/run.sh` with `RULES` set
+      to rawpaco's leak rule ids (and `--rules` files if the new rules are
+      declarative: extend the script, it passes only `--only` now). It
+      covers M5's answers (base `before`, 2396 `after`) and v12-2205's
+      (`v12`): 16 leaks found by heaptrc and 786 accepted answers.
+      Baseline 2026-12-13 (MEM-001, `9d2d8dc`): 0/16 found, 0/786 false
+      hits.
+   3. A table per model and dialect: leaks found / heaptrc leaks, hits on
+      accepted answers (read each hit: a real leak heaptrc missed, or a
+      false positive?).
+   4. Card (clone `work/hf/qwen3.8-27b-pascal-lora`): a short paragraph at
+      the end of "Memory leaks", "by the same author", naming
+      [rawpaco](https://github.com/tankoha/rawpaco) as a lint for
+      FPC/Lazarus code, with the measured numbers and its scope (which
+      dialects it reads; Oxygene not). Claim only what the numbers show.
+      Commit in the clone; the push and the wording are the user's.
 
 ## Local session 18 (2026-12-11/12): trained on data set v1.2, adapter published
 

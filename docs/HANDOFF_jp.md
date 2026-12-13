@@ -5,6 +5,35 @@
 再開するときは最初にこれを読んでください。決定事項と理由は [DESIGN_jp.md](DESIGN_jp.md) にあります。
 知識パッケージとファインチューニングの作業の状況は [progress_jp.md](progress_jp.md) で一目で見られます。
 
+## クラウドの設計セッション（2026-12-13）：Qwen の出力を含まないデータセット、まず Unleashed
+
+利用者の依頼：`pascal-dialects-sft-mistral-v1`。同じデータセットを、すべてのレコードを
+Mistral のモデルが書いたものにする（Qwen に由来するものを使えない人がいるため）。レコードは
+ローカルの devstral-small-2 が書き、Mistral Large 3 が検索による few-shot で支える。Unleashed から
+始め、rawpaco で確かめる。設計は DESIGN 8.20。実装も生成もしていない（設計セッション。
+ローカルの機械はつないでいない）。
+
+利用者への質問（答えは DESIGN 8.20 に書く）：
+1. **devstral-small-2 の出力を学習データに使うライセンス**：Apache-2.0 と記憶しているが、
+   ここでは確かめていない。Large 3 で C3 を確認したのと同じく確認してほしい。
+2. **試行の後、rawpaco を不合格の門にするか**（提案：試行で誤検知がなければ MEM-001/003/004/005
+   と DEFENSE-001 を不合格にして修復を依頼し、ほかは報告だけ）。それとも全部報告だけにするか。
+3. **段階 0 の予算**（Mistral Large 3 の種のプール、約 $5〜9）。
+4. **修復ヒント**：`gen/gen.bb` の Unleashed のヒント 4 つをそのまま使う（提案。8.7 の規則では
+   仕様にあたる）か、指示まで Mistral のものにするため Mistral Large 3 に言い直させるか。
+5. 後でよいもの（Unleashed には不要）：ほかの方言の順番と、このセットで Mistral 系のモデルを
+   学習するか（学習のサンプルは `qwen35` 専用）。
+
+次（ローカル、答えの後）：
+1. T26 検索による few-shot と `pool` コマンド、T27 ドライバに rawpaco（DESIGN 8.20
+   「実装のタスク」）。data-spec を spec-v5 に。
+2. 段階 0：プールの目標を網羅する Unleashed のジョブを Mistral Large 3 向けに組んで実行し、
+   `pool` でプールのファイルを作る。rawpaco は `7524a15` 以降からビルドすること。
+3. 段階 1：`pilot-devstral-hint` の 20 ジョブをプール付きで。9/20 と比べ、rawpaco の指摘を
+   すべて読み、門を決める（質問 2）。
+4. 段階 2：Unleashed の本番（約 60〜70 時間。先に `qwen-pascal-lora` を止める）。その後
+   `qlora_dataset` で `data/dataset-mistral-v1/` へ、カード、Hugging Face（push は利用者）。
+
 ## ローカルセッション19（2026-12-13）：v1.2 のアダプタを評価し、サービスに採用
 
 **`qwen-pascal-v12-2205` を評価し、利用者の決定で `qwen-pascal-lora.service` をこれに切り替えた（2026-12-13）。** ハーネス担当の作業で、エージェントは使っていない。台本と結果は `samples/qwen-lora/work/v12/m5/`（git の対象外）。

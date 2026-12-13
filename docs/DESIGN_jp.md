@@ -4990,3 +4990,8 @@ HANDOFF に載せた。
 `lint` の欄と判定）。`qlora_verify` と `qlora_dataset` は変えない（カードの生成が生成器を
 決まった集合から並べているなら、そこだけ）。data-spec は spec-v5 にする（README と spec.md の
 8 節：検索、`lint`）。
+
+**決定（利用者、2026-12-13）。** Unleashed の修復ヒント 4 つはそのまま使う。段階 0 の予算（約 $5〜9）を
+承認。この作業の引き継ぎと進み具合はこのリポジトリの外、`~/claude-work/pascal-dialects-sft-mistral/`
+（`HANDOFF.md`、`progress.md`、`_jp`）に置き、この節は設計として残す。未決：devstral-small-2 の
+ライセンス、試行の後に rawpaco を不合格の門にするか、ほかの方言の順番と学習の対象。

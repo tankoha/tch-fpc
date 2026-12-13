@@ -5650,3 +5650,11 @@ run. T27: rawpaco in `gen/gen.bb` (`GEN_RAWPACO=<binary>`,
 `qlora_dataset` do not change, except the card generator if it lists
 generators from a fixed set. data-spec becomes spec-v5 (README and spec.md
 section 8: retrieval, `lint`).
+
+**Decisions (user, 2026-12-13).** The four Unleashed repair hints are kept
+as they are. The stage-0 budget (about $5–9) is approved. The work's
+handoff and progress live outside this repository, in
+`~/claude-work/pascal-dialects-sft-mistral/` (`HANDOFF.md`, `progress.md`,
+`_jp`); this section stays the design. Open: the devstral-small-2 licence,
+rawpaco as a rejection gate after the pilot, the order of the other
+dialects and a training target.

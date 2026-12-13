@@ -6,41 +6,14 @@ Read this first when resuming. Decisions and rationale: [DESIGN.md](DESIGN.md).
 Status at a glance of the knowledge-package and fine-tuning work:
 [progress.md](progress.md).
 
-## Cloud design session (2026-12-13): a data set without Qwen output, Unleashed first
+## Cloud design session (2026-12-13): a data set without Qwen output — moved
 
-The user asked for `pascal-dialects-sft-mistral-v1`: the same data set with
-every record written by Mistral models (some people cannot use
-Qwen-derived material), records by the local devstral-small-2 with Mistral
-Large 3 supporting through retrieval few-shot, Unleashed first, checked
-with rawpaco. Design in DESIGN 8.20. Nothing implemented, nothing generated
-(design session; no local machine attached).
-
-Questions for the user (answers go into DESIGN 8.20):
-1. **Licence of devstral-small-2** for training data: Apache-2.0 from
-   memory, not checked here. Confirm, as C3 was confirmed for Large 3.
-2. **rawpaco as a rejection gate** after the pilot (proposed: MEM-001/003/
-   004/005 and DEFENSE-001 reject with a repair request only if the pilot
-   shows no false hit; everything else report-only). Or report-only
-   throughout?
-3. **Budget for stage 0** (the Mistral Large 3 seed pool, about $5–9).
-4. **Repair hints**: keep the four Unleashed hints of `gen/gen.bb`
-   (proposed, they are specification by the 8.7 rule) or have Mistral
-   Large 3 reword them so that even the instructions are Mistral's?
-5. Later, not needed for Unleashed: the order of the other dialects, and
-   whether a Mistral-family model is to be trained on the set (the
-   training sample is `qwen35`-only).
-
-Next (local, after the answers):
-1. T26 retrieval few-shot and the `pool` command, T27 rawpaco in the driver
-   (DESIGN 8.20 "Implementation tasks"); data-spec spec-v5.
-2. Stage 0: plan Unleashed jobs for Mistral Large 3 that cover the pool
-   target; run; `pool` → the pool file. rawpaco must be built from
-   `7524a15` or later.
-3. Stage 1: the 20 jobs of `pilot-devstral-hint` with the pool; compare
-   with 9/20; read every rawpaco hit; decide the gate (question 2).
-4. Stage 2: full Unleashed run (about 60–70 h; stop `qwen-pascal-lora`
-   first), then `qlora_dataset` into `data/dataset-mistral-v1/`, card,
-   Hugging Face (the user pushes).
+The work on `pascal-dialects-sft-mistral-v1` (records by devstral-small-2,
+Mistral Large 3 seed pool, Unleashed first, rawpaco) keeps its own handoff
+and progress, separate from this file (user, 2026-12-13):
+`~/claude-work/pascal-dialects-sft-mistral/HANDOFF.md` and `progress.md`
+(Japanese `_jp`). Design and rationale stay here in DESIGN 8.20. The
+implementation tasks T26 and T27 change `samples/qwen-lora/gen/gen.bb`.
 
 ## Local session 19 (2026-12-13): v1.2 adapter evaluated, now served
 

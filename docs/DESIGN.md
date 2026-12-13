@@ -5770,3 +5770,12 @@ files (no `git filter-repo`: it is Python, and the gain is small).
    dialects and needs only the verifier; the data builder also needs it
    for the leak check).
 4. The tokenizer check on the training side (T28) as proposed.
+
+**Decision (user, 2026-12-13).** Question 1: the repository is
+`tankoha/pascal-dialects-sft`, **public**, as proposed. It is created by the
+user (this session's GitHub access cannot create repositories); S1 starts
+from an empty repository. Questions 2–4, as proposed (user, 2026-12-13):
+`~/claude-work/pascal-dialects-sft-mistral/` is folded into the new
+repository as its root `HANDOFF.md`/`progress.md` (and `_jp`), and the old
+directory is removed; `eval/` moves; the tokenizer check moves to the
+training side in tch-fpc (T28). All of 8.21 is decided.

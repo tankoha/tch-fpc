@@ -39,7 +39,7 @@
 
 次：
 1. 済み：カードは push した（HF の `main` は `ac6366c`）。
-2. Ollama のモデル `qwen3.8-27b-80k-pascal-v12` と `work/v12/m5/merged-v12-2205.gguf`（20 GB）：残すか消すか（利用者）。
+2. 済み（利用者の決定、2026-12-13）：Ollama のモデル `qwen3.8-27b-80k-pascal-v12` と `work/v12/m5/merged-v12-2205.gguf`（20 GB）は削除した。ファイルは `merge.sh` で作り直せる。
 3. 済み：T25 で `DialectVerify` の Oxygene 実行段を恒久的に直した（上を参照）。
 4. 任意：上のリークの形に対する rawpaco のルール。カードでリーク検査として勧めるなら。
 

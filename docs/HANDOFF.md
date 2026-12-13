@@ -112,8 +112,8 @@ Started 11:59 after `ollama ps` was empty; `/health` ok,
 
 Next:
 1. Done: the card is pushed (HF `main` is `ac6366c`).
-2. Ollama model `qwen3.8-27b-80k-pascal-v12` and `work/v12/m5/merged-v12-2205.gguf`
-   (20 GB): keep or delete (user).
+2. Done (user decision, 2026-12-13): the Ollama model `qwen3.8-27b-80k-pascal-v12`
+   and `work/v12/m5/merged-v12-2205.gguf` (20 GB) are deleted; `merge.sh` makes the file again.
 3. Done: T25, the lasting fix for the Oxygene run step (see above).
 4. Optional: rawpaco rules for the leak shapes above, if the card should
    recommend it as a leak check.

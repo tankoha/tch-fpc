@@ -5667,3 +5667,106 @@ MEM-004, MEM-005 or DEFENSE-001 on an accepted record gives the outcome
 report-only (in `lint`). The pilot still reads every hit: a hit that turns
 out false is reported to the user, who decides whether that rule leaves
 the gate. The verifier stays the judge of a pass.
+
+### 8.21 Splitting the data work out of tch-fpc: `pascal-dialects-sft` (cloud design session, 2026-12-13)
+
+**Why.** The data set began as a part of the tch-fpc sample
+`samples/qwen-lora`. With a second generator family (8.20) the data work
+has its own life: the tools are shared, the data differ per generator
+family. The user proposed one repository for the data work with the tools
+in common and one directory per family. This section is the split plan;
+the user reviews it **before T26**, so that T26 and T27 land in the new
+repository.
+
+**Layout.**
+
+```
+pascal-dialects-sft/                 new repository, MIT OR Apache-2.0
+  README.md                          what a family directory means (below)
+  HANDOFF.md, progress.md (+ _jp)    absorb ~/claude-work/pascal-dialects-sft-mistral/
+  gen/gen.bb                         shared driver
+  data-spec/                         shared: README, spec.md, dialects.md, topics.md,
+                                     repair-hints.edn (moved out of gen.bb's code)
+  verify/                            shared: DialectVerify, qlora_verify (+ UT, ITa T22/T24/T25)
+  dataset/                           shared: DatasetFilter, DatasetCli, qlora_dataset (+ UT, ITa T19)
+  eval/                              shared: tasks.jsonl, refs/, ask.bb, EvalCli, EvalReport,
+                                     qlora_eval (+ UT, ITa T20) — never training data
+  .sdlc/, AGENTS.md                  the gate for the moved units (UT, 100 % lines, kcov)
+  data/
+    qwen/      family.edn, dataset-v1, -v1.1, -v1.2 (cards and manifests as published)
+    mistral/   family.edn, pools/, jobs/, runs/ (not in git), dataset-v1/
+    <next>/    a new family is one new directory
+```
+
+**What a family directory means** (one line in the README): *the data set
+in `data/<family>/` is made only of output of the models its `family.edn`
+allows*. A name means a family, not one model: `mistral/` holds Mistral
+Large 3 (the pool) and devstral-small-2 (the records). `data/qwen/` is
+**historical and mixed**: 4 991 Qwen records, 64 Mistral Large 3 records,
+few-shot examples by Mistral Large 3. Its `family.edn` says so and allows
+both; the guard below applies to new families only.
+
+**`family.edn`**: `:allow` (regular expressions on `generator.model`, e.g.
+`#"^mistral\."` and `#"^devstral"`), the default `GEN_MODEL`, the pool
+file, hint overrides or additions, notes for the card.
+
+**Guard against mixing, in `gen/gen.bb`** (the directory layout becomes a
+guarantee):
+- Every command takes the family (`GEN_FAMILY=mistral` or an `OUT` under
+  `data/<family>/runs/`) and refuses to start without one.
+- Refuse to start if the generator model, the few-shot file or the pool
+  is outside the family: a path not under `data/<family>/`, or any
+  example whose `generator.model` the family does not allow.
+- A new command `check-family DIR` scans the raw records, their
+  `generator.fewshot` entries and the pool for a model the family does not
+  allow; the dataset step runs it first and stops on any hit.
+- `data-spec/fewshot.jsonl` (11 examples, all Mistral Large 3) moves to
+  `data/mistral/pools/fewshot-spec-v4.jsonl`; there is no shared example
+  file any more.
+
+**Tokenizer check.** `qlora_dataset`'s optional check against
+`QwenTokenizer` and `llama-server` (`--model`, `--ref-tokens`) belongs to
+training a Qwen model, not to the data. It leaves the shared builder
+(with `GgufFile` and `QwenTokenizer`, which stay in tch-fpc); tch-fpc gets
+it as a step before training (in `qlora_tokenize`'s CLI or a small new
+one), and the data set card says "tokenizer check: by the training side".
+This changes code and UT, so it is a task of its own (T28).
+
+**Stays in tch-fpc.** The training sample: `Lora`, `Qwen*`, `Gguf*`,
+`Train*`, `Checkpoint`, `Recompute`, `DeltaRule`, `PackedLinear`, the
+programs `qlora_train`, `qlora_merge`, `qlora_export`, `qlora_logprobs`,
+`qlora_inspect`, `qlora_tokenize`, `tasks/`, `work/` (M4, M5, v12). It
+reads a data set by path or from Hugging Face. `samples/qwen-lora/README`
+points to the new repository.
+
+**History.** A fresh repository; the first commit names the tch-fpc
+commit it was copied from. tch-fpc keeps the full history of the moved
+files (no `git filter-repo`: it is Python, and the gain is small).
+
+**Steps.**
+- S1: create the repository, copy the shared parts, licence files,
+  `.sdlc` and `AGENTS.md`; build.
+- S2: the moved UT must pass with 100 % lines, and the moved ITa must give
+  the same results as in tch-fpc: T22, T24, T25 for the verifier, T19 for
+  the builder, T20 for the evaluator. The checks: M5's answers get M5's
+  outcomes, and v1.2 rebuilt from its inputs gives the same records.
+- S3: move the data (`git mv` inside the new repository; about 60 MB).
+  The Hugging Face repository `datasets/Tankoha/pascal-dialects-sft-v1`
+  does not change.
+- S4: the family layer in `gen/gen.bb` (`family.edn`, the guard,
+  `check-family`, hints to `repair-hints.edn`), with its own tests (T29).
+- S5: tch-fpc removes the moved files. `docs/` gets a pointer, and the
+  training scripts that call `qlora_verify` or `qlora_eval` use the new
+  repository's binaries. T28 (the tokenizer check) goes with this step.
+- Then T26 and T27 in the new repository.
+
+**Questions for the user.**
+1. The GitHub name and visibility (`tankoha/pascal-dialects-sft`, public
+   like tch-fpc?).
+2. Whether `~/claude-work/pascal-dialects-sft-mistral/` is folded into the
+   new repository (proposed: yes, as its root `HANDOFF.md`/`progress.md`;
+   the old directory is then removed).
+3. Whether `eval/` moves (proposed: yes; it measures any model on the
+   dialects and needs only the verifier; the data builder also needs it
+   for the leak check).
+4. The tokenizer check on the training side (T28) as proposed.

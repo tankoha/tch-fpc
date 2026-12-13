@@ -6,6 +6,97 @@ Read this first when resuming. Decisions and rationale: [DESIGN.md](DESIGN.md).
 Status at a glance of the knowledge-package and fine-tuning work:
 [progress.md](progress.md).
 
+## Local session 19 (2026-12-13): v1.2 adapter evaluated, now served
+
+**`qwen-pascal-v12-2205` is evaluated, and the user switched
+`qwen-pascal-lora.service` to it (2026-12-13).** Harness owner's work, no
+agents. Scripts and results in `samples/qwen-lora/work/v12/m5/`
+(git-ignored).
+
+Route (user decision: "A: Q8_0 結合で Ollama"), M5's, so the numbers
+compare with 2396's without evaluating 2396 again:
+- `merge.sh`: M5's `work/bin/m5/qlora_merge` on `ckpt-00002205`,
+  `merged-v12-2205.gguf` (20 082 599 264 bytes, 243 s, CPU).
+- `Modelfile.v12-80k`: M5's `Modelfile.m5-80k` with the new file; the
+  user registered it as `qwen3.8-27b-80k-pascal-v12`.
+- `queue.sh`: waits for the model, H45 (`h45/`: three answers OK, 66/66
+  layers, 100 % GPU), then `eval/after.sh`: M5's settings (`eval/ask.bb`,
+  230 tasks × 2 seeds × thinking on/off, NUM_PREDICT 8192; one HTTP 500,
+  resumed by M5's `rest.bb`), `qlora_eval` against the base (`report/`)
+  and against 2396 (`report-vs2396/`), HumanEval (`m5/humaneval`,
+  `replies-v12.jsonl`, `judged-v12/`, `judge-v12.txt`), then the leak rate
+  (`leak/leak.bb`, a copy of `work/leak-eval/leak.bb` on the new answers).
+  01:21–06:52.
+
+**Oxygene: every answer ended in `run-error` 150 (environment).** On
+2026-12-12 06:29 the host's dotnet went 10.0.15 → 10.0.16. EBuild in the
+Elements flatpak builds against the host's reference pack
+(`/run/host/usr/lib/dotnet/packs`, the flatpak has `host` access) and
+targets 10.0.16, while the flatpak's own `dotnet`, which runs the program,
+has only 10.0.15. Programs accepted in M5 fail the same way now; with the
+host's `dotnet` they print the expected output. M5's judgement (12-09) is
+from before the update and stands; compile results are unaffected. **One-off
+rejudge (user decision):** `oxy/rejudge.bb` builds the replies a report
+marked `run-error` as `DialectVerify` does and runs `Bin/Ex.dll` with the
+host's `dotnet` (10 s, exact stdout). On 2396's 115 replies it gives
+exactly M5's outcomes (78 accepted, 36 wrong output, 1 timeout); then on
+v12's. `oxy/totals.bb` / `totals-m5base.bb` combine the numbers. **Open:** a
+lasting fix in the verifier (the run must use the .NET the build
+targeted); `qlora_eval` and `gen.bb` give wrong Oxygene outcomes until
+then.
+
+Results (base and 2396 from M5):
+
+| Verified, / 320 | Base | 2396 | v12-2205 | v12 vs 2396 |
+|---|---|---|---|---|
+| Thinking on | 94 | 160 | 164 | +48 / −44, p = 0.76 |
+| Thinking off | 60 | 143 | 132 | +44 / −55, p = 0.32 |
+
+- By dialect, on (base / 2396 / v12): objfpc 34/38/34, fpc-delphi
+  35/37/39, Unleashed 22/46/45, Oxygene 3/39/46; Delphi 27/42/42. Off:
+  objfpc 24/29/31, fpc-delphi 20/34/28 (v12 −7.5 points against 2396),
+  Unleashed 16/41/39, Oxygene 0/39/34; Delphi 23/41/35.
+- Against the base, on: +102 / −32; off: +92 / −20 (p < 0.0001). Tool
+  call 20/20 both ways.
+- HumanEval: 320/328 (0 up, 6 down against the base, p = 0.031; 2396
+  322, p = 0.125); v12 against 2396: 4 up, 6 down.
+- Leak rate of passed FPC answers (on / off): v12 2/160 and 2/133, 2396
+  6/163 and 3/145. Unleashed 2396 5/46 and 3/41 → v12 0/45 and 0/39. v12's
+  four leaks: fpcdelphi-w15 (interface and class references mixed) and
+  fpcdelphi-w19 (temporaries of a function that returns a new object), each
+  in both modes; the base leaked on the same two tasks.
+- Not measured for v12: H49 speed, fidelity in `llama-server`.
+
+**rawpaco (user's lint, `~/claude-work/rawpaco`, `9d2d8dc`) on the
+answers (user request, for the card):** `RAWPACO-MEM-001` flags 0 of the
+16 leaking answers (M5's 12 and v12's 4) and 0 of the 786 that do not
+leak. The rule works (its three negative tests are flagged) but covers only
+local variables of a routine; the LLM leaks are objects created in the
+program's main block, fields created in a constructor with no destructor,
+and temporaries dropped in an expression. The card does not claim that
+rawpaco finds them.
+
+**Card updated** (clone `work/hf/qwen3.8-27b-pascal-lora`, commit
+`ac6366c`, **pushed to Hugging Face by the user 2026-12-13**): v12-2205 marked recommended and the
+usage line points to it; the evaluation, HumanEval and leak tables have
+base / 2396 / v12-2205 columns; the .NET note for v12's Oxygene answers.
+
+**Switched (user, 2026-12-13):** `~/.local/bin/qwen-pascal-lora-server`
+loads `~/.local/share/qwen-lora/qwen-pascal-v12-2205.lora.gguf` (2396 kept
+next to it; the old script is `qwen-pascal-lora-server.pre-v12.bak`).
+Started 11:59 after `ollama ps` was empty; `/health` ok,
+`/lora-adapters` shows the v12 file.
+
+Next:
+1. Done: the card is pushed (HF `main` is `ac6366c`).
+2. Ollama model `qwen3.8-27b-80k-pascal-v12` and `work/v12/m5/merged-v12-2205.gguf`
+   (20 GB): keep or delete (user).
+3. A lasting fix for the Oxygene run step in `DialectVerify` (the .NET
+   version the build targets), then `qlora_eval` gives right Oxygene
+   outcomes again.
+4. Optional: rawpaco rules for the leak shapes above, if the card should
+   recommend it as a leak check.
+
 ## Local session 18 (2026-12-11/12): trained on data set v1.2, adapter published
 
 **Done 2026-12-12 22:43: `qwen-pascal-v12-2205.lora.gguf` is on Hugging
@@ -130,7 +221,7 @@ evaluated yet"; all tables are 2396's. `qwen-pascal-lora.service` was
 started again with 2396 at 22:46 (listening on 8091). The temperature
 watch was stopped; `gpulog.sh` still runs.
 
-Next:
+Next (items 1–3 done in local session 19 above):
 1. M5's evaluation of `qwen-pascal-v12-2205` (thinking on and off, same
    settings, `work/eval/`; the M5 route was a Q8_0 merge in Ollama at 80k,
    the adapter in `llama-server` is the other choice: decide which, so the

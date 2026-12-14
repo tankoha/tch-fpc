@@ -5471,6 +5471,7 @@ test.
 | T24 | the leak check `--leak-check` in `DialectVerify` / `qlora_verify` (after M5, 2026-12-10; external design, system flow and ITa by the harness owner, the rest by a Sonnet sub-agent) | T06, T22 | without the option the result lines equal the filter before T24; with it the ITa files' outcomes as planted (`leak` N in four FPC dialects); the T19 and T20 ITa unchanged |
 | T25 | Oxygene runs on the flatpak's .NET whatever the host's patch: the framework version in `Bin/Ex.runtimeconfig.json` set to `A.B.0` before the run (local session 19, 2026-12-13, after the host's dotnet 10.0.16 made every Oxygene program `run-error`; external design, system flow and ITa by the harness owner, the rest by a Sonnet sub-agent) | T22, T24 | the T22 ITa as planted; M5's 159 Oxygene answers get M5's outcomes; FPC result lines identical to before T25 with and without `--leak-check`; the T20 ITa |
 | T28 | the tokenizer check on the training side: `qlora_tokenize --check REF MODEL DATA...` compares every record's prompt and answer, encoded by `QwenTokenizer`, with a `/tokenize` reference (moved out of `qlora_dataset` with the split, DESIGN 8.21; local session 20, 2026-12-14; external design, system flow and ITa by the harness owner, the rest by a Sonnet sub-agent) | T05, T19 | on the T19 ITa's records and reference exactly the planted mismatch and the second record of a duplicate id; `no reference` for a missing id; T05's ITa unchanged; data set v1.2 against its 27B reference: all 5 055 records match |
+| T30 | repeated runs of concurrent programs in `DialectVerify` / `qlora_verify` / `qlora_dataset` (in `pascal-dialects-sft`; 2026-12-15, after 12 records of v1.2's train gave varying output, 8.21): a program whose source contains `for parallel`, `async`, `await`, `lock(`, `TThread` or `BeginThread` and whose first run is accepted is run again up to N − 1 times (`--repeat N`, default 100); a differing output gives the outcome `flaky-output` (detail `k/N`, reject reason `verify: flaky-output`) | T06, T19, T24 | planted files: a concurrent program that changes its output on its second run (a counter file in its work directory) gives `flaky-output`; a stable concurrent program stays `accepted`; a program without the markers runs once (counter 1); with `--repeat 1` the result lines equal those before T30; the 12 records run with the default: count reported, not an oracle (the races are not deterministic) |
 
 Order: T01–T06 and T08, T13, T14 have no numeric predecessors and come
 first (T06 early, M3 needs it); then T07, T09, T10, T11 (end of M1); then
@@ -5797,3 +5798,20 @@ points to the repository. UT gate after the removal 693/693, 100 % lines;
 the six remaining programs build. The builder in `pascal-dialects-sft`
 loses the check and `GgufFile`, `GgufQuant`, `QwenTokenizer` in a commit of
 its own.
+
+**Varying output of concurrent records; T30
+(2026-12-15).** Rebuilding v1.2 rejected `unleashed-00345` once
+(`verify: wrong-output`); alone it was accepted. Its program pushes 0..9
+from `for parallel` onto a locked stack and prints in pop order, unsorted.
+All `unleashed.parallel` (185) and `unleashed.async` (198) records of
+v1.2 were then run 1000 times each, built as the verifier does, output
+through a pipe: 12, all in train, gave output other than
+`expected_stdout` 3 to 69 times (order, totals, counts, a state name;
+`unleashed-00261` also shares globals between iterations). The data
+specification already asks for a fixed output order; the verifier runs a
+program once, so such records pass by chance. T30 (8.18, user's decision)
+runs a concurrent program up to N times (default 100; about 7 ms a run,
+about 4.5 minutes more for a v1.2-sized build); N = 100 finds a fault of
+4 % per run with 98 %, of 1 % with 63 %. It applies from the next data
+set (spec-v5); v1–v1.2 stay as they are. A static check of shared writes
+in `for parallel` bodies (rawpaco) is a possible addition with T27.

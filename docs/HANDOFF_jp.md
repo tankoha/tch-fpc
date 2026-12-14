@@ -5,6 +5,35 @@
 再開するときは最初にこれを読んでください。決定事項と理由は [DESIGN_jp.md](DESIGN_jp.md) にあります。
 知識パッケージとファインチューニングの作業の状況は [progress_jp.md](progress_jp.md) で一目で見られます。
 
+## ローカルセッション20（2026-12-14）：S5 と T28 — データの作業はこのリポジトリを離れた
+
+DESIGN 8.21 の tch-fpc での最後の手順。データの作業（検証器、データセットの構築器、評価器、生成ドライバ、
+データ仕様、評価タスク、データセット v1〜v1.2）は **`pascal-dialects-sft`**
+（`~/claude-work/pascal-dialects-sft`、GitHub `tankoha/pascal-dialects-sft`）にあり、
+引き継ぎと進捗もあちらにある。移したファイルの `9486080` までの履歴はここに残る。
+
+- **T28 済み**（`8d566db`）：`qlora_tokenize --check REF MODEL DATA...` が各レコードのプロンプトと回答を
+  `QwenTokenizer` で符号化し、`tests/ita/T28/make-ref.bb` で作った `/tokenize` の参照と比べる。
+  不一致と参照なしを 1 行ずつ、最後に要約。全部一致したときだけ終了コード 0。外部設計、システムフロー、
+  ITa はハーネスの所有者、詳細設計、UT（UT-TokenizeCli-021〜069）、コードは Sonnet のサブエージェント。
+  ゲート 882/882、行 100 %。ITa 8/8（データセット v1.2 を 27B の参照と比べて 5 055 件中 5 055 件一致）。
+  pascal-dialects-sft のデータセットで学習する前に実行する（`samples/qwen-lora/README_jp.md`）。
+- **S5 済み**：移したファイルを先に新しいリポジトリと照合し（548 件同一、S1〜S4 で意図した差 6 件、
+  `fewshot.jsonl` は中身を変えずに移動、データは同一）、それから消した（1 631 ファイル。利用者の判断で
+  `eval/work/` も。`eval/` の下の無視された `.o` 880 個も消した）。UT と ITa の結果行は `test-results/`
+  から外した（新しいリポジトリ用に保存）。`docs/defects.md` の行は注記を付けて残す。
+  `samples/qwen-lora/pdsft.sh` と `README.md`（+ `_jp`）を追加。`docs/UML.md` の 10 節に移動の注記。
+  削除後の UT ゲートは 693/693、行 100 %。残る 6 つのプログラムはビルドできる。
+- **work のスクリプト**（git の対象外）は pascal-dialects-sft から読むようにした：
+  `work/m4/run.sh`、`smoke.sh`、`speed.sh`、`work/v12/run.sh`、`work/m5/gain.sh`（データセットは
+  3 つの `env.sh` の `PDSFT`）、`work/m5/eval/after.sh`、`work/v12/m5/eval/after.sh`（`pdsft.sh` を
+  source）、`work/leak-eval/leak.bb`、`work/v12/m5/leak/leak.bb`、`work/v12/smoke.bb`
+  （`QLORA_VERIFY`、`EVAL_TASKS`）。元のものは `*.pre-s5` として残した。T25 より前のバイナリ
+  （`work/bin/eval-v1/`、`work/proto/T24/bin/`）はもう使わない。
+
+次：pascal-dialects-sft で、利用者の了承の後、構築器からトークナイザの検査と `GgufFile`、`GgufQuant`、
+`QwenTokenizer` を外す（T28 の残り半分）。その後あちらで T26 と T27。
+
 ## クラウドの設計セッション（2026-12-13）：Qwen の出力を含まないデータセット — 移動
 
 `pascal-dialects-sft-mistral-v1` の作業（レコードは devstral-small-2、種のプールは Mistral Large 3、

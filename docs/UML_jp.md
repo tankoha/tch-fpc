@@ -594,6 +594,12 @@ flowchart LR
 DESIGN 8.9〜8.19：GGUF の詰めた重みの上で Qwen3.8 27B を LoRA でファインチューニング
 するサンプル `samples/qwen-lora/`。この節のものはすべて予定で、まだ何も無い。
 
+**移動（DESIGN 8.21、S5、2026-12-14）。** 検証器（`DialectVerify`、`qlora_verify`）、
+データセットの構築（`DatasetFilter`、`DatasetCli`、`qlora_dataset`）、評価器
+（`EvalCli`、`EvalReport`、`qlora_eval`）、`data-spec/`、`eval/`、データセットは
+リポジトリ `pascal-dialects-sft` に移った。下の図は設計した時のまま。
+`qlora_dataset` のトークナイザ検査はここで `qlora_tokenize --check` になった（T28）。
+
 ユニットと、それぞれに必要なもの（DESIGN 8.12）。左の組は Pascal だけ、右の組は
 `Tch` / `TchNN` を使う。
 

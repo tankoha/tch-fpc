@@ -5780,3 +5780,20 @@ from an empty repository. Questions 2–4, as proposed (user, 2026-12-13):
 repository as its root `HANDOFF.md`/`progress.md` (and `_jp`), and the old
 directory is removed; `eval/` moves; the tokenizer check moves to the
 training side in tch-fpc (T28). All of 8.21 is decided.
+
+**S5 and T28 done (local session 20, 2026-12-14).** T28 first (commit
+`8d566db`): `qlora_tokenize --check REF MODEL DATA...` (8.18). Then S5: the
+moved files were compared with `pascal-dialects-sft` before removal (548
+byte-identical; the 6 that differ are S1–S4's intended changes;
+`data-spec/fewshot.jsonl` moved unchanged; the data identical) and removed
+from `samples/qwen-lora` (1 631 files, `eval/work/` included, user
+decision); their result rows left `test-results/` for that repository;
+`docs/defects.md` keeps its rows. `samples/qwen-lora/pdsft.sh` (sourced)
+gives the sample's scripts `PDSFT`, `QLORA_VERIFY`, `QLORA_EVAL`,
+`QLORA_DATASET`, `EVAL_DIR`, `EVAL_TASKS`; the reused work scripts (training
+of M4 and v1.2, evaluation of M5 and v1.2, leak and smoke checks) read the
+data sets, `eval/` and the binaries from there. `samples/qwen-lora/README.md`
+points to the repository. UT gate after the removal 693/693, 100 % lines;
+the six remaining programs build. The builder in `pascal-dialects-sft`
+loses the check and `GgufFile`, `GgufQuant`, `QwenTokenizer` in a commit of
+its own.

@@ -5088,3 +5088,15 @@ pascal-dialects-sft/                 新しいリポジトリ、MIT OR Apache-2.
 質問 2〜4 も提案どおり（利用者、2026-12-13）：`~/claude-work/pascal-dialects-sft-mistral/` は新しいリポジトリの
 ルートの `HANDOFF.md`/`progress.md`（と `_jp`）として取り込み、古いディレクトリは消す。`eval/` は移す。
 トークナイザの照合は tch-fpc の学習側に移す（T28）。8.21 はすべて決まった。
+
+**S5 と T28 は済み（ローカルセッション 20、2026-12-14）。** 先に T28（コミット `8d566db`）：
+`qlora_tokenize --check REF MODEL DATA...`（8.18）。次に S5：移したファイルを消す前に
+`pascal-dialects-sft` と照合した（548 件がバイト単位で同一。違う 6 件は S1〜S4 で意図して変えたもの。
+`data-spec/fewshot.jsonl` は中身を変えずに移動。データは同一）。`samples/qwen-lora` から消した
+（1 631 ファイル。利用者の判断で `eval/work/` も）。それらの結果行は `test-results/` から外してあちらへ。
+`docs/defects.md` の行は残す。`samples/qwen-lora/pdsft.sh`（source する）がサンプルのスクリプトに
+`PDSFT`、`QLORA_VERIFY`、`QLORA_EVAL`、`QLORA_DATASET`、`EVAL_DIR`、`EVAL_TASKS` を与える。
+再利用する work のスクリプト（M4 と v1.2 の学習、M5 と v1.2 の評価、漏れと smoke の検査）は
+データセット、`eval/`、バイナリをあちらから読む。`samples/qwen-lora/README.md` がリポジトリを指す。
+削除後の UT ゲートは 693/693、行 100 %。残る 6 つのプログラムはビルドできる。
+`pascal-dialects-sft` の構築器からは検査と `GgufFile`、`GgufQuant`、`QwenTokenizer` を別のコミットで外す。

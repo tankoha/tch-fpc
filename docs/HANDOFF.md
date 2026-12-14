@@ -6,6 +6,46 @@ Read this first when resuming. Decisions and rationale: [DESIGN.md](DESIGN.md).
 Status at a glance of the knowledge-package and fine-tuning work:
 [progress.md](progress.md).
 
+## Local session 20 (2026-12-14): S5 and T28 — the data work left this repository
+
+DESIGN 8.21's last step in tch-fpc. The data work (verifier, data set
+builder, evaluator, generator driver, data specification, evaluation
+tasks, data sets v1–v1.2) is in **`pascal-dialects-sft`**
+(`~/claude-work/pascal-dialects-sft`, GitHub `tankoha/pascal-dialects-sft`),
+with its own HANDOFF and progress. History of the moved files up to
+`9486080` stays here.
+
+- **T28 done** (`8d566db`): `qlora_tokenize --check REF MODEL DATA...`
+  compares every record's prompt and answer, encoded by `QwenTokenizer`,
+  with a `/tokenize` reference made by `tests/ita/T28/make-ref.bb`; one line
+  per mismatch or missing reference, a summary, exit 0 only when all match.
+  External design, system flow and ITa by the harness owner; detailed
+  design, UT (UT-TokenizeCli-021..069) and code by a Sonnet sub-agent.
+  Gate 882/882, 100 % lines; ITa 8/8 (data set v1.2 against its 27B
+  reference: 5 055 of 5 055 match). Run it before training on a data set
+  from pascal-dialects-sft (`samples/qwen-lora/README.md`).
+- **S5 done**: the moved files were compared with the new repository first
+  (548 identical, 6 intended S1–S4 differences, `fewshot.jsonl` moved
+  unchanged, data identical), then removed (1 631 files; `eval/work/` too,
+  user decision; 880 ignored `.o` files under `eval/` deleted). Their UT and
+  ITa result rows left `test-results/` (saved for the new repository);
+  `docs/defects.md` keeps its rows with a note. `samples/qwen-lora/pdsft.sh`
+  and `README.md` (+ `_jp`) are new; `docs/UML.md` section 10 notes the move.
+  UT gate after the removal 693/693, 100 % lines; the six remaining
+  programs build.
+- **Work scripts** (git-ignored) now read from pascal-dialects-sft:
+  `work/m4/run.sh`, `smoke.sh`, `speed.sh`, `work/v12/run.sh`,
+  `work/m5/gain.sh` (data sets via `PDSFT` in the three `env.sh`),
+  `work/m5/eval/after.sh`, `work/v12/m5/eval/after.sh` (source `pdsft.sh`),
+  `work/leak-eval/leak.bb`, `work/v12/m5/leak/leak.bb`, `work/v12/smoke.bb`
+  (`QLORA_VERIFY`, `EVAL_TASKS`). The originals are kept as `*.pre-s5`.
+  The binaries before T25 (`work/bin/eval-v1/`, `work/proto/T24/bin/`) are
+  no longer used by them.
+
+Next: in pascal-dialects-sft, after the user's OK, the builder loses the
+tokenizer check and `GgufFile`, `GgufQuant`, `QwenTokenizer` (T28's other
+half); then T26 and T27 there.
+
 ## Cloud design session (2026-12-13): a data set without Qwen output — moved
 
 The work on `pascal-dialects-sft-mistral-v1` (records by devstral-small-2,

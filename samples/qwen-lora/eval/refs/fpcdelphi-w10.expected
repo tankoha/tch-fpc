@@ -1,4 +1,0 @@
-(a[b]{c}) balanced
-([)] unbalanced
-((x) unbalanced
-{[()()]} balanced

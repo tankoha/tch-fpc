@@ -602,6 +602,14 @@ DESIGN 8.9–8.19: the sample `samples/qwen-lora/` that LoRA-fine-tunes
 Qwen3.8 27B on the GGUF's packed weights. Everything in this section is
 planned; nothing exists yet.
 
+**Moved (DESIGN 8.21, S5, 2026-12-14).** The verifier (`DialectVerify`,
+`qlora_verify`), the data set builder (`DatasetFilter`, `DatasetCli`,
+`qlora_dataset`), the evaluator (`EvalCli`, `EvalReport`, `qlora_eval`),
+`data-spec/`, `eval/` and the data sets are now in the repository
+`pascal-dialects-sft`. The diagrams below still show them as designed;
+the tokenizer check of `qlora_dataset` became `qlora_tokenize --check`
+here (T28).
+
 Units and what they need (DESIGN 8.12). The left group is Pascal only, the
 right group uses `Tch` / `TchNN`.
 

@@ -189,3 +189,11 @@ When a case is run again, do not edit its row; append a new row below (the last 
 | ITa-T25-006 | OK | - | 2026-12-13 | with --leak-check: 10 files of the T24 ITa, outcome as planted (mismatches): value 0, limit 0 |
 | ITa-T25-007 | OK | - | 2026-12-13 | the T20 ITa with this src/: NG cases (5 OK of 5): value 0, limit 0 |
 | ITa-T25 (driver) | OK | - | 2026-12-13 | summary.tsv tail: exit codes: t22 0 m5files 0 m5 1 oldplain 1 newplain 1 oldleak 1 newleak 1 t20 0 check 0 (m5 and the planted-fault runs give 1, expected); 0 other stderr lines (work/ita/T25/errors-other.txt) |
+| ITa-T28-001 | OK |  | 2026-12-14 | T19 records: x-tokenizer (answer) and the second o1 (first REF line counts): exit 1, 0 lines differ (harness owner's run, work/ita/T28/summary.tsv) |
+| ITa-T28-002 | OK |  | 2026-12-14 | REF without o2: o2 has no reference: exit 1, 0 lines differ (harness owner's run, work/ita/T28/summary.tsv) |
+| ITa-T28-003 | OK |  | 2026-12-14 | records without x-tokenizer and the second o1: exit 0: exit 0, 0 lines differ (harness owner's run, work/ita/T28/summary.tsv) |
+| ITa-T28-004 | OK |  | 2026-12-14 | two DATA files, relative names as given: exit 1, 0 lines differ (harness owner's run, work/ita/T28/summary.tsv) |
+| ITa-T28-005 | OK |  | 2026-12-14 | usage errors: exit 2, the two usage lines, empty stdout: 0 of 5 wrong (harness owner's run, work/ita/T28/summary.tsv) |
+| ITa-T28-006 | OK |  | 2026-12-14 | missing DATA, missing REF, bad REF line, bad DATA line: exit 1: 0 of 4 wrong (harness owner's run, work/ita/T28/summary.tsv) |
+| ITa-T28-007 | OK |  | 2026-12-14 | T05 ITa with this src/: exit 0, 8 OK, 0 NG (harness owner's run, work/ita/T28/summary.tsv) |
+| ITa-T28-008 | OK |  | 2026-12-14 | v1.2 train + valid against the 27B reference: exit 0, 0 lines differ (harness owner's run, work/ita/T28/summary.tsv) |

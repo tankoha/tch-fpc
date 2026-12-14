@@ -846,3 +846,57 @@ When a case is run again, do not edit its row; append a new row below (the last 
 | UT-DialectVerify-303 | OK |  | 2026-12-13 | T25: rerun; Oxygene build and run pass again on this host (host .NET 10.0.16, flatpak 10.0.15) |
 | UT-DialectVerify-305 | OK |  | 2026-12-13 | T25: rerun; Oxygene outcomes pass again on this host |
 | UT-DialectVerify-416 | OK |  | 2026-12-13 | T25: rerun; Oxygene with the option passes again on this host |
+| UT-TokenizeCli-006 | OK |  | 2026-12-14 | T28: rerun; expects the two-line usage, first line unchanged |
+| UT-TokenizeCli-007 | OK |  | 2026-12-14 | T28: rerun; expects the two-line usage, first line unchanged |
+| UT-TokenizeCli-008 | OK |  | 2026-12-14 | T28: rerun; expects the two-line usage, first line unchanged |
+| UT-TokenizeCli-009 | OK |  | 2026-12-14 | T28: rerun; expects the two-line usage, first line unchanged |
+| UT-TokenizeCli-020 | OK |  | 2026-12-14 | T28: rerun; expects the two-line usage, first line unchanged |
+| UT-TokenizeCli-021 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-022 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-023 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-024 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-025 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-026 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-027 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-028 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-029 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-030 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-031 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-032 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-033 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-034 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-035 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-036 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-037 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-038 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-039 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-040 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-041 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-042 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-043 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-044 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-045 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-046 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-047 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-048 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-049 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-050 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-051 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-052 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-053 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-054 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-055 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-056 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-057 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-058 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-059 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-060 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-061 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-062 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-063 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-064 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-065 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-066 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-067 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-068 | OK |  | 2026-12-14 | T28 |
+| UT-TokenizeCli-069 | OK |  | 2026-12-14 | T28 |

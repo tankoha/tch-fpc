@@ -192,6 +192,16 @@ Next:
    rules, a table by model, the dialect split and the two misses.
    **Pushed to Hugging Face by the user 2026-12-14** (HF `main` is
    `1057cad`).
+5. **Done (2026-12-25, user request): the card recommends use as a
+   sub-agent.** New section "Recommended use: as a sub-agent" between
+   "Usage" and "Training": about half of the tasks pass in one attempt
+   (51 % with thinking on, base 29 %), so run the adapter as a sub-agent
+   that writes Pascal under a stronger main model (Claude as an example)
+   that reviews and sends failures back; the author uses it as Hermes
+   Agent's sub-agent model. The card says that this setup, with its review
+   and retries, has not been benchmarked. Clone commit `de7f803`,
+   **pushed to Hugging Face by the user 2026-12-25** (HF `main` is
+   `de7f803`).
 
 ## Local session 18 (2026-12-11/12): trained on data set v1.2, adapter published
 
